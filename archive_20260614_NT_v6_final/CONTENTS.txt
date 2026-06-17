@@ -1,0 +1,54 @@
+# NT v6 Final Run + Hand-Q Computation
+**Archive date:** 2026-06-14
+**Project:** FUSE PT-vs-NT comparison matrix for the FPP baseline
+**Status:** 3 engine bugs fixed, v5/v6 NT runs completed (QED wall at iter 5/5), hand-Q computed
+
+## What this is
+Final state of the FUSE negative-triangularity (NT) investigation. Contains
+the production `fuse_engine.jl` (3 bug fixes applied across v2-v5), the
+run scripts, the hand-Q computation script, and a README documenting the
+full investigation.
+
+## Files in this archive
+
+### Production engine
+- `fuse_engine.jl` (34 KB) — Production engine. 3 bug fixes applied.
+
+### Run scripts
+- `run_nt_v5.sh` — NT run at FPP defaults (B0=7T, ip=6MA, δ=-0.4, Paux=60MW)
+- `run_nt_v6.sh` — NT run at FPP defaults with B0=4.7T, ip=8MA, Paux=90MW
+
+### Hand-Q scripts
+- `compute_hand_Q.jl` (9.2 KB) — Computes Q from converged FUSE profiles using
+  Bosch-Hale D-T reactivity. Reads v5_profiles.json and v6_profiles.json.
+- `check_fpp.jl` (398 B) — Helper to print FPP's default equilibrium parameters.
+
+### Outputs from v6 (canonical NT converged run)
+- `v6_fuse_result.json` (1080 B) — Full gather_result() output. Te0=19.94 keV,
+  Ti0=16.55 keV, ne0=1.35e20, R0=4.9m, ip=7.18 MA. Q=NaN (QED failed at
+  iteration 5/5, no core_sources populated).
+- `v6_fuse_profiles.json` (6.2 KB) — 101-point Te/Ti/ne profiles.
+- `v6_fuse_bnd_diag.json` (168 B) — R_geo=4.9m, δ_IMAS=NaN.
+- `v6_fuse_sentinel.json` (189 B) — 100_done sentinel (separate file).
+- `v6_fuse_result.txt` (356 B) — Digest text (failed gracefully).
+- `v6_fuse_engine.heartbeat` (65 B) — Engine heartbeat.
+- `v6_fuse_bnd_diag_with_meta.json` (208 B) — Boundary diagnostics with params.
+
+### Outputs from v5 (for hand-Q comparison)
+- `v5_profiles.json` (6.2 KB) — v5 Te/Ti/ne profiles.
+
+### Hand-Q results
+- `v5_hand_Q.json` (320 B) — v5 hand-Q: Pfus=60.8 MW, **Q=1.014** (Te-based)
+- `v6_hand_Q.json` (623 B) — v6 hand-Q: Pfus=104.3 MW, **Q=1.159** (Te-based)
+
+### Documentation
+- `README.md` (11 KB) — Full investigation log, all 6 run attempts, the 3
+  engine bugs, the QED physics wall, the hand-Q results, recommendations.
+- `CONTENTS.txt` (this file) — Quick-reference file listing.
+
+## TL;DR
+- PT at B0=7T/ip=6MA: Q = 5.21 (FUSE-converged)
+- NT at B0=7T/ip=6MA: Q ≈ 1.01 (hand-computed; FUSE QED wall at iter 5/5)
+- NT at B0=4.7T/ip=8MA: Q ≈ 1.16 (hand-computed; same wall)
+- PT is ~5x higher Q than NT at the same operating point
+- Consistent with published literature

@@ -1,0 +1,152 @@
+[engine] PROGRESS: 0% starting
+[engine] machine=FPP ip=8.0MA b0=4.7T paux=90.0MW
+[engine] nt_h98=1.25 nt_h98_enabled=true
+[engine] [mirror] cleared stale /tmp artifacts from previous run
+[engine] case_parameters: 22.3s
+[engine] PROGRESS: 5% case_parameters done
+[engine] [NT] delta=-0.1 < 0 -> Inverted-D: H98 target = 1.25 (CLI-driven).
+Precompiling packages...
+  10734.8 ms  ✓ BoundaryPlasmaModels
+  39332.6 ms  ✓ FUSE
+  2 dependencies successfully precompiled in 52 seconds. 709 already precompiled.
+actors: Equilibrium
+actors:  TEQUILA
+actors: CXbuild
+actors: Sources
+actors:  SimpleEC
+actors:  NeutralFueling
+actors: Current
+actors:  QED
+actors: PassiveStructures
+[engine] init: 524.1s
+[engine] PROGRESS: 85% plasma initialised
+[engine] PROGRESS: 88% running plasma solve (5 coupled iterations)
+[engine] [divertor] model=lengyel  heat_spread=0.05
+┌ Warning: Assignment to `run_status` in soft scope is ambiguous because a global variable by the same name exists: `run_status` will be treated as a new local. Disambiguate by using `local run_status` to suppress this warning or `global run_status` to assign to the existing global variable.
+└ @ ~/fuse_engine.jl:384
+┌ Warning: Assignment to `run_error_short` in soft scope is ambiguous because a global variable by the same name exists: `run_error_short` will be treated as a new local. Disambiguate by using `local run_error_short` to suppress this warning or `global run_error_short` to assign to the existing global variable.
+└ @ ~/fuse_engine.jl:385
+┌ Warning: Assignment to `run_failure_category` in soft scope is ambiguous because a global variable by the same name exists: `run_failure_category` will be treated as a new local. Disambiguate by using `local run_failure_category` to suppress this warning or `global run_failure_category` to assign to the existing global variable.
+└ @ ~/fuse_engine.jl:386
+actors: StationaryPlasma
+actors:  --------------- 1/5
+actors:  Sources
+actors:   SimpleEC
+actors:   NeutralFueling
+actors:  Pedestal
+actors:   EPED
+actors:  CoreTransport
+actors:   NoOperation
+actors:  Current
+actors:   QED
+actors:  SawteethSource
+actors:  Equilibrium
+actors:   TEQUILA
+actors:  --------------- 1/5 @ 222.01%
+actors:  Sources
+actors:   SimpleEC
+actors:   NeutralFueling
+actors:  Pedestal
+actors:   EPED
+actors:  CoreTransport
+actors:   NoOperation
+actors:  Current
+actors:   QED
+actors:  SawteethSource
+actors:  Equilibrium
+actors:   TEQUILA
+actors:  --------------- 2/5 @ 253.50%
+actors:  Sources
+actors:   SimpleEC
+actors:   NeutralFueling
+actors:  Pedestal
+actors:   EPED
+actors:  CoreTransport
+actors:   NoOperation
+actors:  Current
+actors:   QED
+actors:  SawteethSource
+actors:  Equilibrium
+actors:   TEQUILA
+actors:  --------------- 3/5 @ 153.49%
+actors:  Sources
+actors:   SimpleEC
+actors:   NeutralFueling
+actors:  Pedestal
+actors:   EPED
+actors:  CoreTransport
+actors:   NoOperation
+actors:  Current
+actors:   QED
+actors:  SawteethSource
+actors:  Equilibrium
+actors:   TEQUILA
+actors:  --------------- 4/5 @ 124.21%
+actors:  Sources
+actors:   SimpleEC
+actors:   NeutralFueling
+actors:  Pedestal
+actors:   EPED
+actors:  CoreTransport
+actors:   NoOperation
+actors:  Current
+actors:   QED
+actors:  SawteethSource
+actors:  Equilibrium
+actors:   TEQUILA
+actors:  --------------- 5/5 @ 130.80%
+[engine] actor: 78.2s
+┌ Warning: Max number of iterations (5) has been reached with convergence error of (1)[0.111, 0.127, 0.077, 0.062, 0.065](5) compared to threshold of 0.05
+└ @ FUSE ~/.julia/packages/FUSE/lR86C/src/actors/compound/stationary_plasma_actor.jl:237
+actors: Divertors
+[engine] [divertor] ActorDivertors: 22.5s
+[engine] PROGRESS: 95% plasma solve complete (status=OK)
+[engine] total: 647.4s
+[engine] PROGRESS: 96% rendering cross-section diagram
+[engine] [png] saved /tmp/fuse_result_eq.png
+[engine] [fail-safe] wrote /tmp/fuse_bnd_diag.json (R_geo=4.904531376775693, δ_IMAS=NaN)
+[engine] PROGRESS: 98% writing digest
+GKS: could not find font middle.ttf
+28×10 DataFrame
+ Row │ group   details                            type      ΔR         R_start  R_end     material      area       volume      shape
+     │ String  String                             String    Float64    Float64  Float64   String        Float64    Float64     String
+─────┼───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+   1 │ in                                                   1.24945    0.0       1.24945  vacuum        11.3415      44.5183   rectangle
+   2 │ in                                         oh        0.3706     1.24945   1.62005  rebco          3.364       30.3258   rectangle
+   3 │ in                                                   0.0529429  1.62005   1.673    vacuum         0.480571     4.97171  rectangle
+   4 │ hfs                                        tf        0.317657   1.673     1.99065  rebco          9.43804    118.048    convex hull
+   5 │ hfs     gap low temp shield tf                       0.0529429  1.99065   2.0436   vacuum         1.93463     69.4276   rectangle ellipse
+   6 │ hfs     low temp                           shield    0.44472    2.0436    2.48832  steel         11.8607     373.66     negative offset
+   7 │ hfs     gap vacuum vessel low temp shield            0.0529429  2.48832   2.54126  vacuum         1.69703     60.2043   negative offset
+   8 │ hfs     vacuum  outer                      vessel    0.0211772  2.54126   2.56244  steel          0.519752    16.4157   negative offset
+   9 │ hfs     gap water                                    0.137652   2.56244   2.70009  water          3.29991    104.416    negative offset
+  10 │ hfs     vacuum  inner                      vessel    0.0211772  2.70009   2.72127  steel          0.495545    15.7083   negative offset
+  11 │ hfs     gap high temp shield vacuum vess…            0.0529429  2.72127   2.77421  vacuum         2.66048    105.621    negative offset
+  12 │ hfs     high temp                          shield    0.211772   2.77421   2.98598  steel          4.62085    144.279    negative offset
+  13 │ hfs                                        blanket   0.349423   2.98598   3.3354   lithium_lead  12.9254     420.506    negative offset
+  14 │ hfs     first                              wall      0.0211772  3.3354    3.35658  tungsten       0.979712    30.961    offset
+  15 │ lhfs                                       plasma    3.08685    3.35658   6.44343  plasma        13.9369     431.321
+  16 │ lfs     first                              wall      0.0211772  6.44343   6.46461  tungsten       0.979426    30.9505   offset
+  17 │ lfs                                        blanket   0.815321   6.46461   7.27993  lithium_lead  12.9257     420.516    negative offset
+  18 │ lfs     high temp                          shield    0.211772   7.27993   7.4917   steel          4.62085    144.279    negative offset
+  19 │ lfs     gap high temp shield vacuum vess…            0.264715   7.4917    7.75641  vacuum         2.66048    105.621    negative offset
+  20 │ lfs     vacuum  inner                      vessel    0.0211772  7.75641   7.77759  steel          0.495545    15.7083   negative offset
+  21 │ lfs     gap water                                    0.137652   7.77759   7.91524  water          3.29991    104.416    negative offset
+  22 │ lfs     vacuum  outer                      vessel    0.0211772  7.91524   7.93642  steel          0.519752    16.4157   negative offset
+  23 │ lfs     gap vacuum vessel low temp shield            0.105886   7.93642   8.04231  vacuum         1.69703     60.2043   negative offset
+  24 │ lfs     low temp                           shield    0.44472    8.04231   8.48703  steel         11.8607     373.66     negative offset
+  25 │ lfs     gap low temp shield tf                       0.105886   8.48703   8.59291  vacuum         1.93463     69.4276   rectangle ellipse
+  26 │ lfs                                        tf        0.317657   8.59291   8.91057  rebco          9.43804    118.048    convex hull
+  27 │ out                                                  1.50358    0.0      10.4141   vacuum        79.3052    2962.51
+  28 │ out                                        cryostat  0.211772   0.0      10.6259   steel          7.59329    352.048    silo
+[engine] digest written to /tmp/fuse_result.txt
+[engine] [fail-safe] wrote /tmp/fuse_result.json (3841 bytes) with full gather_result()
+[engine] saved /tmp/fuse_profiles.json
+[engine] PROGRESS: 100% complete (final result.json written, 3841 bytes)
+[engine] DONE
+┌ Warning: The flux surface passing through the wall at the omp is outside the last useful surface (psi_max) [point of contact: G.Dose]
+└ @ IMAS ~/.julia/packages/IMAS/GNA9N/src/physics/fluxsurfaces.jl:901
+┌ Warning: The flux surface passing through the wall at the omp is outside the last useful surface (psi_max) [point of contact: G.Dose]
+└ @ IMAS ~/.julia/packages/IMAS/GNA9N/src/physics/fluxsurfaces.jl:901
+┌ Warning: Assignment to `result` in soft scope is ambiguous because a global variable by the same name exists: `result` will be treated as a new local. Disambiguate by using `local result` to suppress this warning or `global result` to assign to the existing global variable.
+└ @ ~/fuse_engine.jl:1139

@@ -1,0 +1,182 @@
+{
+  "generated": "2026-06-16 15:20 SGT",
+  "zip_path": "/mnt/c/Users/lamkuenai/projects/fuse-sandbox-nt/FUSE_NT_FPP_LengyelV6d_bundle_20260616_152031.zip",
+  "zip_size_bytes": 275233,
+  "files": [
+    {
+      "arcname": "FUSE_NT_FPP_LengyelV6d_Report_20260616.pdf",
+      "local_path": "/home/lamkuenai/FUSE_NT_FPP_LengyelV6d_Report_20260616.pdf",
+      "size": 27993,
+      "md5": "c6355c036fa884fdb14482b0642333ab",
+      "desc": "Detailed report (16 KB). Documents v6d.2 changes (Stangeby shim, PT guard, BPM unit-fix) and acceptance checks."
+    },
+    {
+      "arcname": "FUSE_NT_FPP_LengyelV6d_EngineCode_20260616.pdf",
+      "local_path": "/home/lamkuenai/FUSE_NT_FPP_LengyelV6d_EngineCode_20260616.pdf",
+      "size": 70680,
+      "md5": "226372986bfe573ec88951f2784ab21d",
+      "desc": "Syntax-highlighted engine source (68 KB). fuse_engine_v6d.jl (the canonical v6d.2)."
+    },
+    {
+      "arcname": "fuse_engine_v6d.jl",
+      "local_path": "/mnt/c/Users/lamkuenai/projects/fuse-sandbox-nt/code/server/fuse_engine.jl",
+      "size": 77835,
+      "md5": "8f57165133a16c66db1a30df9c37886c",
+      "desc": "Active v6d.2 engine source. v6c + Stangeby shim + PT guard + BPM unit-fix. See report section 3."
+    },
+    {
+      "arcname": "fuse_engine_v6d2.bak.jl",
+      "local_path": "/mnt/c/Users/lamkuenai/projects/fuse-sandbox-nt/code/server/fuse_engine_v6d2.bak.jl",
+      "size": 77835,
+      "md5": "8f57165133a16c66db1a30df9c37886c",
+      "desc": "v6d.2 canonical backup (post-unit-fix). Identical to fuse_engine_v6d.jl."
+    },
+    {
+      "arcname": "fuse_engine_v6d1.bak.jl",
+      "local_path": "/mnt/c/Users/lamkuenai/projects/fuse-sandbox-nt/code/server/fuse_engine_v6d1.bak.jl",
+      "size": 69445,
+      "md5": "147b24a21c20d546321bb2729056a21a",
+      "desc": "v6d.1 (pre-unit-fix, post-scope-fix). q_parallel_omp_MWm2 was 1e6\u00d7 too small. Now superseded by v6d.2."
+    },
+    {
+      "arcname": "fuse_engine_v6d0.bak.jl",
+      "local_path": "/mnt/c/Users/lamkuenai/projects/fuse-sandbox-nt/code/server/fuse_engine_v6d0.bak.jl",
+      "size": 69445,
+      "md5": "147b24a21c20d546321bb2729056a21a",
+      "desc": "v6d.0 (pre-scope-fix). Had UndefVarError: R_geo_v not defined in Main. Replaced by v6d.1."
+    },
+    {
+      "arcname": "fuse_engine_v6c.bak.jl",
+      "local_path": "/mnt/c/Users/lamkuenai/projects/fuse-sandbox-nt/code/server/fuse_engine_v6c.bak.jl",
+      "size": 69445,
+      "md5": "147b24a21c20d546321bb2729056a21a",
+      "desc": "v6c baseline (pre-consider-1.docx, post V4 critique fixes)."
+    },
+    {
+      "arcname": "fuse_engine_v6b.bak.jl",
+      "local_path": "/mnt/c/Users/lamkuenai/projects/fuse-sandbox-nt/code/server/fuse_engine_v6b.bak.jl",
+      "size": 67523,
+      "md5": "81937137504e9674e161827baa50a603",
+      "desc": "v6b (H98 status string fix)."
+    },
+    {
+      "arcname": "fuse_engine_v6.bak.jl",
+      "local_path": "/mnt/c/Users/lamkuenai/projects/fuse-sandbox-nt/code/server/fuse_engine_v6.bak.jl",
+      "size": 66009,
+      "md5": "7ada348168b8e5e343632d4342c1ad7d",
+      "desc": "v6 (initial gather_result() hoist)."
+    },
+    {
+      "arcname": "fuse_engine_v5.bak.jl",
+      "local_path": "/mnt/c/Users/lamkuenai/projects/fuse-sandbox-nt/code/server/fuse_engine_v5.bak.jl",
+      "size": 64553,
+      "md5": "a05488b97743115d22771b82ed2825b4",
+      "desc": "v5 (pre-V4-critique fixes)."
+    },
+    {
+      "arcname": "outputs/LENGYEL_v6_3case/ne0.json",
+      "local_path": "/mnt/c/Users/lamkuenai/projects/fuse-sandbox-nt/outputs/20260616_010657_LENGYEL_v6_3case/ne0.json",
+      "size": 6877,
+      "md5": "13fe0dde0d67577b2433e36609219843",
+      "desc": "Lengyel NT ne0: per-bpm fields bit-identical to v6d.2. Top-level q_*_MWm2 fields differ by 1e6 (the v6d.2 BPM unit-fix)."
+    },
+    {
+      "arcname": "outputs/STANGEBY_v6_3case/ne0.json",
+      "local_path": "/mnt/c/Users/lamkuenai/projects/fuse-sandbox-nt/outputs/20260616_014926_STANGEBY_v6_3case/ne0.json",
+      "size": 6877,
+      "md5": "beff0225efd47e7d61b0aed81f96c512",
+      "desc": "Stangeby NT ne0: bit-identical across impurity fractions. Stangeby doesn't respond to f_imp in BoundaryPlasmaModels wMW3T (upstream fix needed)."
+    },
+    {
+      "arcname": "outputs/LENGYEL_v6_3case/ne2p.json",
+      "local_path": "/mnt/c/Users/lamkuenai/projects/fuse-sandbox-nt/outputs/20260616_010657_LENGYEL_v6_3case/ne2p.json",
+      "size": 6742,
+      "md5": "1d39f16355fceac2420312bf2c513a21",
+      "desc": "Lengyel NT ne2p: per-bpm fields bit-identical to v6d.2. Top-level q_*_MWm2 fields differ by 1e6 (the v6d.2 BPM unit-fix)."
+    },
+    {
+      "arcname": "outputs/STANGEBY_v6_3case/ne2p.json",
+      "local_path": "/mnt/c/Users/lamkuenai/projects/fuse-sandbox-nt/outputs/20260616_014926_STANGEBY_v6_3case/ne2p.json",
+      "size": 6880,
+      "md5": "1a3ea3ee262b7eb31c421db9d281d80d",
+      "desc": "Stangeby NT ne2p: bit-identical across impurity fractions. Stangeby doesn't respond to f_imp in BoundaryPlasmaModels wMW3T (upstream fix needed)."
+    },
+    {
+      "arcname": "outputs/LENGYEL_v6_3case/ar0p5.json",
+      "local_path": "/mnt/c/Users/lamkuenai/projects/fuse-sandbox-nt/outputs/20260616_010657_LENGYEL_v6_3case/ar0p5.json",
+      "size": 6747,
+      "md5": "9cb7c8435c0dcf9553dd36ff8ab56a63",
+      "desc": "Lengyel NT ar0p5: per-bpm fields bit-identical to v6d.2. Top-level q_*_MWm2 fields differ by 1e6 (the v6d.2 BPM unit-fix)."
+    },
+    {
+      "arcname": "outputs/STANGEBY_v6_3case/ar0p5.json",
+      "local_path": "/mnt/c/Users/lamkuenai/projects/fuse-sandbox-nt/outputs/20260616_014926_STANGEBY_v6_3case/ar0p5.json",
+      "size": 6883,
+      "md5": "cc398e9dbe5f24a173e95a61f30a06b9",
+      "desc": "Stangeby NT ar0p5: bit-identical across impurity fractions. Stangeby doesn't respond to f_imp in BoundaryPlasmaModels wMW3T (upstream fix needed)."
+    },
+    {
+      "arcname": "outputs/LENGYEL_v6d_pt_smoke/pt_unseeded_v6d1.json",
+      "local_path": "/mnt/c/Users/lamkuenai/projects/fuse-sandbox-nt/outputs/20260616_052606_LENGYEL_v6d_pt_smoke/pt_unseeded_v6d1.json",
+      "size": 5831,
+      "md5": "b9ee3e7b84208d54417bd7f62242d4eb",
+      "desc": "DIAGNOSTIC ONLY \u2014 DO NOT USE FOR PHYSICS CLAIMS. PT smoke (delta=+0.3, ne=0%, ar=0%, Lengyel). q_perp_peak=NaN, pt_guard_triggered=true. PT-GUARD suppressed the FPP build's 4.4e9 MW/m\u00b2 garbage. Plasma still solves: Pheat=118 MW, Q=6.37. See report front-matter 'EXCLUSION NOTICE'."
+    },
+    {
+      "arcname": "scripts/run_v6_3case.sh",
+      "local_path": "/home/lamkuenai/run_v6_3case.sh",
+      "size": 3875,
+      "md5": "70d2496a280119a0c12f2a1dff16139b",
+      "desc": "Lengyel 3-case runner. Now points at fuse_engine_v6d.jl (was v6c)."
+    },
+    {
+      "arcname": "scripts/run_v6_stangeby_3case.sh",
+      "local_path": "/home/lamkuenai/run_v6_stangeby_3case.sh",
+      "size": 3018,
+      "md5": "02f50a2d8d81bb5526654e4b7d19dfd8",
+      "desc": "Stangeby 3-case runner. Now points at fuse_engine_v6d.jl (was v6c)."
+    },
+    {
+      "arcname": "scripts/test_pt_guard.py",
+      "local_path": "/mnt/c/Users/lamkuenai/projects/fuse-sandbox-nt/test_pt_guard.py",
+      "size": 3226,
+      "md5": "7437a868879d31de70b9414cae6d21db",
+      "desc": "Regression test: PT-GUARD behavior on NT vs PT. Asserts NT case has pt_guard_triggered=false and q_perp_peak finite; PT case has pt_guard_triggered=true and q_perp_peak=NaN."
+    },
+    {
+      "arcname": "scripts/test_stangeby_shim.py",
+      "local_path": "/mnt/c/Users/lamkuenai/projects/fuse-sandbox-nt/test_stangeby_shim.py",
+      "size": 4097,
+      "md5": "54cdfdb053de27d02732300f91f500ef",
+      "desc": "Regression test: Stangeby shim fields present and correct. Asserts divertor_actor_impurities, divertor_actor_impurities_fraction, stangeby_impurity_response_status, units_note fields exist with correct values per divertor_model."
+    },
+    {
+      "arcname": "PR_Description_BoundaryPlasmaModels_Stangeby.md",
+      "local_path": "/mnt/c/Users/lamkuenai/projects/fuse-sandbox-nt/PR_Description_BoundaryPlasmaModels_Stangeby.md",
+      "size": 5334,
+      "md5": "fdb97c405b224387601e77bd09b7125d",
+      "desc": "Full upstream PR description for the BoundaryPlasmaModels Stangeby impurity-API fix. 1-4h effort. See report section 7.1."
+    },
+    {
+      "arcname": "PR_Description_FPP_PT_boundary_outline.md",
+      "local_path": "/mnt/c/Users/lamkuenai/projects/fuse-sandbox-nt/PR_Description_FPP_PT_boundary_outline.md",
+      "size": 5322,
+      "md5": "673595effac858f56b796b3b3508481c",
+      "desc": "Full upstream issue description for the FPP PT boundary outline fix. 30-60min triage + 1-4h fix. See report section 7.2."
+    },
+    {
+      "arcname": "scripts/build_report_v6d.py",
+      "local_path": "/mnt/c/Users/lamkuenai/projects/fuse-sandbox-nt/build_report_v6d.py",
+      "size": 40813,
+      "md5": "0ca888126935360b3c830859237f3f67",
+      "desc": "Script that built FUSE_NT_FPP_LengyelV6d_Report_20260616.pdf from the JSONs."
+    },
+    {
+      "arcname": "scripts/build_engine_v6d_pdf.py",
+      "local_path": "/mnt/c/Users/lamkuenai/projects/fuse-sandbox-nt/build_engine_v6d_pdf.py",
+      "size": 2639,
+      "md5": "bf769f3e5776302c9bf60496edaf2971",
+      "desc": "Script that built FUSE_NT_FPP_LengyelV6d_EngineCode_20260616.pdf (syntax-highlighted source)."
+    }
+  ]
+}

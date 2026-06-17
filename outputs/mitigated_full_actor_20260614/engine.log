@@ -1,0 +1,100 @@
+[engine] PROGRESS: 0% starting
+[engine] machine=FPP ip=6.0MA b0=7.0T paux=60.0MW
+[engine] nt_h98=1.25 nt_h98_enabled=true
+[engine] case_parameters: 21.5s
+[engine] PROGRESS: 5% case_parameters done
+[engine] [NT] delta=-0.4 < 0 -> Inverted-D: H98 target = 1.25 (CLI-driven).
+[engine] [lightweight] mode ON: dropping CXbuild, Sources, Current; reducing flux-matcher iterations
+[engine] [lightweight]   ActorCurrent.model = :none
+[engine] [lightweight]   ActorFluxMatcher.max_iterations = 100
+actors: Equilibrium
+actors:  TEQUILA
+actors: CXbuild
+actors: Sources
+actors:  SimpleEC
+actors:  NeutralFueling
+actors: Current
+actors:  NoOperation
+actors: PassiveStructures
+[engine] init: 492.5s
+[engine] PROGRESS: 85% plasma initialised
+[engine] PROGRESS: 88% running plasma solve (5 coupled iterations)
+┌ Warning: Assignment to `run_status` in soft scope is ambiguous because a global variable by the same name exists: `run_status` will be treated as a new local. Disambiguate by using `local run_status` to suppress this warning or `global run_status` to assign to the existing global variable.
+└ @ ~/projects/fuse-sandbox-nt/code/server/fuse_engine.jl:232
+┌ Warning: Assignment to `run_error_short` in soft scope is ambiguous because a global variable by the same name exists: `run_error_short` will be treated as a new local. Disambiguate by using `local run_error_short` to suppress this warning or `global run_error_short` to assign to the existing global variable.
+└ @ ~/projects/fuse-sandbox-nt/code/server/fuse_engine.jl:233
+┌ Warning: Assignment to `run_failure_category` in soft scope is ambiguous because a global variable by the same name exists: `run_failure_category` will be treated as a new local. Disambiguate by using `local run_failure_category` to suppress this warning or `global run_failure_category` to assign to the existing global variable.
+└ @ ~/projects/fuse-sandbox-nt/code/server/fuse_engine.jl:234
+actors: StationaryPlasma
+actors:  --------------- 1/5
+actors:  Sources
+actors:   SimpleEC
+actors:   NeutralFueling
+actors:  Pedestal
+actors:   EPED
+actors:  CoreTransport
+actors:   NoOperation
+actors:  Current
+actors:   NoOperation
+actors:  SawteethSource
+actors:  Equilibrium
+actors:   TEQUILA
+actors:  --------------- 1/5 @ 248.45%
+actors:  Sources
+actors:   SimpleEC
+actors:   NeutralFueling
+actors:  Pedestal
+actors:   EPED
+actors:  CoreTransport
+actors:   NoOperation
+actors:  Current
+actors:   NoOperation
+actors:  SawteethSource
+actors:  Equilibrium
+actors:   TEQUILA
+actors:  --------------- 2/5 @ 777.21%
+actors:  Sources
+actors:   SimpleEC
+actors:   NeutralFueling
+actors:  Pedestal
+actors:   EPED
+actors:  CoreTransport
+actors:   NoOperation
+actors:  Current
+actors:   NoOperation
+actors:  SawteethSource
+actors:  Equilibrium
+actors:   TEQUILA
+actors:  --------------- 3/5 @ 407.99%
+actors:  Sources
+actors:   SimpleEC
+actors:   NeutralFueling
+actors:  Pedestal
+actors:   EPED
+actors:  CoreTransport
+actors:   NoOperation
+actors:  Current
+actors:   NoOperation
+actors:  SawteethSource
+actors:  Equilibrium
+actors:   TEQUILA
+actors:  --------------- 4/5 @ 624.11%
+actors:  Sources
+actors:   SimpleEC
+actors:   NeutralFueling
+actors:  Pedestal
+actors:   EPED
+actors:  CoreTransport
+actors:   NoOperation
+actors:  Current
+actors:   NoOperation
+actors:  SawteethSource
+actors:  Equilibrium
+actors:   TEQUILA
+actors:  --------------- 5/5 @ 383.20%
+[engine] actor: 72.3s
+[engine] PROGRESS: 95% plasma solve complete (status=OK)
+[engine] total: 586.6s
+[engine] PROGRESS: 96% rendering cross-section diagram
+[engine] [fail-safe] wrote /tmp/fuse_bnd_diag.json (R_geo=4.904556797962479, δ_IMAS=NaN)
+[engine] PROGRESS: 98% writing digest

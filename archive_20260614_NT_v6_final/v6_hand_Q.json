@@ -1,0 +1,17 @@
+{
+  "Pfus_MW_Te": 104.31060230503576,
+  "note": "Approximate! Doesn't account for impurity dilution, fast-ion losses, or thermal Paux. Real FUSE Q may differ by 2-3x.",
+  "method": "Pfus = ∫ (ne/2)^2 * <sigma*v>_BH(Te) * 17.6MeV dV, Q = Pfus/90MW",
+  "Te0_keV": 19.940886150074455,
+  "Pfus_source": "hand-computed from v6 profiles, Bosch-Hale D-T reactivity",
+  "E_fus_MeV": 17.6,
+  "a_m": 1.37,
+  "Q_Te": 1.159006692278175,
+  "Ti0_keV": 16.54755634205512,
+  "Paux_MW": 90.0,
+  "R0_m": 4.9,
+  "Pfus_MW_Ti": 68.77918040422348,
+  "ne0_m3": 1.3537631050838195e20,
+  "V_m3": 335.8448428723358,
+  "Q_Ti": 0.7642131156024832
+}

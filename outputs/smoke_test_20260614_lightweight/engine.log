@@ -1,0 +1,27 @@
+[engine] PROGRESS: 0% starting
+[engine] machine=FPP ip=8.0MA b0=4.7T paux=90.0MW
+[engine] nt_h98=1.25 nt_h98_enabled=true
+[engine] case_parameters: 21.6s
+[engine] PROGRESS: 5% case_parameters done
+[engine] [NT] delta=-0.4 < 0 -> Inverted-D: H98 target = 1.25 (CLI-driven).
+[engine] [lightweight] mode ON: dropping CXbuild, Sources, Current; reducing flux-matcher iterations
+[engine] [lightweight]   ActorCurrent.model = :none
+[engine] [lightweight]   ActorFluxMatcher.max_iterations = 100
+actors: Equilibrium
+actors:  TEQUILA
+actors: CXbuild
+actors: Sources
+actors:  SimpleEC
+actors:  NeutralFueling
+actors: Current
+actors:  NoOperation
+actors: PassiveStructures
+[engine] init: 488.0s
+[engine] PROGRESS: 85% plasma initialised
+[engine] PROGRESS: 88% running plasma solve (5 coupled iterations)
+[engine] actor: SKIPPED (user requested equilibrium-only mode). t = 1.8s
+[engine] PROGRESS: 95% plasma solve complete (status=EQUILIBRIUM_ONLY)
+[engine] total: 511.7s
+[engine] PROGRESS: 96% rendering cross-section diagram
+[engine] [fail-safe] wrote /tmp/fuse_bnd_diag.json (R_geo=4.8962534266372515, δ_IMAS=NaN)
+[engine] PROGRESS: 98% writing digest

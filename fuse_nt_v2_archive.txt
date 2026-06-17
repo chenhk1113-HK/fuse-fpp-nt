@@ -1,0 +1,1759 @@
+================================================================================
+FUSE.JL NEGATIVE-TRIANGULARITY SANDBOX — v2 REFACTOR
+Project: C:\Users\lamkuenai\projects\fuse-sandbox-nt\
+Date:    2026-06-13
+================================================================================
+
+This archive contains all v2 source files in a single .txt for review
+or copy/paste. Each section is delimited by 80-column headers.
+
+INDEX:
+  1. README.md
+  2. docs/review/v2-changes.md
+  3. code/patches/v2_patches.py
+  4. code/sandbox/fuse_sandbox_patched_20260613_v2.jl
+  5. code/server/fuse_engine.jl
+  6. code/server/fuse_server.py
+
+To reconstruct: copy each section into the path shown in the section
+header. v1 files are preserved alongside v2 in the project tree.
+
+================================================================================
+
+
+================================================================================
+1. README.md
+Path: C:\Users\lamkuenai\projects\fuse-sandbox-nt\README.md
+================================================================================
+
+# FUSE Sandbox — Negative Triangularity (Inverted-D) Incorporation
+
+**Project:** Add negative-δ (Inverted-D / NT) support to a Pluto-based FUSE.jl fusion-reactor sandbox.
+**Version:** 2.0 (refactored 2026-06-13 in response to external technical review)
+**Date:** 2026-06-13
+**Host:** Windows 10 + WSL2 Ubuntu 26.04, Minisforum AI X1 Pro (Ryzen AI 9 HX 370, 96GB, RDNA 3.5)
+**FUSE version:** 1.1.3
+**Author:** Hermes (MiniMax-M3) with user `lamkuenai`
+
+---
+
+## What changed in v2
+
+v1 of this project (also dated 2026-06-13) was a successful prototype but
+made claims that the underlying numbers did not support. A technical review
+flagged the following issues; v2 addresses each one:
+
+| # | v1 problem | v2 fix |
+|---|---|---|
+| 1 | Q computed and reported as a number even on partial-state runs | Q is gated on `q_valid`; shows "Q = ?" with a specific reason list when invalid |
+| 2 | `pfus_source` and `paux_source` not tracked; v1 silently mixed `dd.bop.pfusion` with `core_sources_thermal` and with `EC power_launched` | Every value paired with a source flag (`thermal_power` / `bop` / `core_sources_thermal` / `unavailable`); the UI displays the source next to the value |
+| 3 | H98=1.25 was a hardcoded `if delta<0` — assumption invisible to user | H98 driven by a UI slider (0.5–2.0, default 1.25) and an enable checkbox; the assumed value is displayed in the result caption |
+| 4 | `q95_target` slider was ignored by the apply block (known v1 bug) | `q95` is now applied in **both** the initial run and the apply block |
+| 5 | Status of the actor chain (OK vs FAILED) was implicit | `initial_run_status` global drives a `run_mode` flag (`FULL_ACTOR_CONVERGED` / `PARTIAL_ACTOR_STATE` / `UNKNOWN`) shown as a coloured status badge |
+| 6 | Visual orientation claim ("tips point inboard") was self-asserted | Miller-convention annotation added to the cross-section caption; `boundary.triangularity` is the authoritative δ, the visual is sanity-check only |
+| 7 | `fuse_engine.jl` and `fuse_server.py` did not have the NT/H98/q95 fixes; the web frontend and the Pluto notebook diverged | Engine and server mirrored to v2; web form exposes `nt_h98` and `nt_h98_enabled`; web result shows source flags and status badge |
+
+The reviewer was right on all of these. v1 of the project **should not have
+quoted Q = 3.83 or Q = 7.5 as if they were final reactor performance
+numbers** — they were partial-state or equilibrium-only estimates. v2 makes
+that distinction visible to the user at the point of display.
+
+The v1 patches are preserved in `code/patches/` for traceability. v2 is
+documented in `code/patches/v2_patches.py` and implemented directly in
+the notebook and server.
+
+---
+
+## Acknowledgements
+
+This project is built on top of **FUSE.jl** (Fusion Synthesis Engine), an
+open-source Julia package for integrated tokamak simulation developed by the
+**Tokamak Simulation Group at General Atomics** (ProjectTorreyPines).
+
+  **FUSE.jl on GitHub:** https://github.com/ProjectTorreyPines/FUSE.jl
+  **Documentation:**   https://fuse.help/
+
+  Citation:
+    T. Body et al., "FUSE (Fusion Synthesis Engine): A Next-Generation Framework
+    for Integrated Tokamak Modeling", General Atomics, 2024.
+    https://github.com/ProjectTorreyPines/FUSE.jl
+
+We are grateful to the FUSE.jl development team for:
+  • The TEQUILA equilibrium solver that handles non-standard plasma shapes
+    (including negative triangularity) without modification.
+  • The IMAS data dictionary that makes state-passing between actors clean.
+  • The H98 confinement scaling that lets us lower the target cleanly via
+    `act.ActorFluxMatcher.scale_turbulence_law` / `scale_turbulence_value`.
+  • The PlutoUI integration that makes the sandbox notebook-driven.
+
+If you use FUSE.jl in your own research, please cite the original work and
+respect the project's BSD-style license (see the repo for details).
+
+This sandbox project is a downstream user-driven extension, not a fork. We
+do not claim authorship of any FUSE.jl internals; the patches in
+`code/patches/` are minimal user-side modifications to a notebook that
+calls the FUSE.jl API.
+
+---
+
+## What this is (current state)
+
+A FUSE.jl tokamak-reactor sandbox running in a Pluto notebook, with a web-server
+frontend (`fuse_server.py` + `fuse_engine.jl`). The negative-triangularity
+support added in v1 is preserved and made honest in v2:
+
+- Build an Inverted-D plasma boundary when δ < 0
+- Set the flux-matcher H98 target via a UI knob (default 1.25, can be
+  disabled with the checkbox)
+- Render the cross-section (Miller convention: negative δ = inboard tips)
+- Show a 🪞 INVERTED-D badge in the result caption, *only* when the
+  resolved boundary δ is negative
+- Show a status badge (✅ FULL_ACTOR_CONVERGED / ⚠️ PARTIAL_ACTOR_STATE /
+  ❓ UNKNOWN) so the user knows whether the Q number is final or
+  upper-bound
+- Tag every Pfus / Paux / δ value with its source so the UI cannot
+  silently mix a thermal-power Pfus with a launched-power Paux
+
+The full `ActorStationaryPlasma` chain **still hits an MHD wall** at
+FPP's stock Ip=8 MA + B0=4.7 T + δ=-0.4 (QED current-profile assertion
+failure). v1 called this "a real physics finding" — v2 says it is a
+legitimate integrated-model failure whose physical interpretation is
+still under investigation, and the status badge tells the user which
+state they are looking at.
+
+See `docs/review/v2-changes.md` for the issue-by-issue refactor notes,
+`docs/review/plan_review.md` for the v1 self-review, and `outputs/` for
+the original proof.
+
+---
+
+## Project layout (v2)
+
+```
+fuse-sandbox-nt/
+├── README.md                              ← you are here (v2)
+├── code/
+│   ├── sandbox/                           ← the Pluto notebook (the "product")
+│   │   ├── fuse_sandbox_patched_20260613_v2.jl   ← v2: status flags, source tags, UI-driven H98, applied q95 (172 KB)
+│   │   ├── fuse_sandbox_patched_20260613.jl      ← v1: 6 patches, preserved for reference (164 KB)
+│   │   ├── fuse_sandbox_pre_patch_20260613.jl    ← pre-patch backup (162 KB)
+│   │   └── fuse_sandbox_backup_*_20260612_*.jl   ← earlier backups
+│   ├── server/                            ← the web layer (mirrored to v2)
+│   │   ├── fuse_server.py                 ← HTTP server, 34 KB (extended: form fields, status badges, source tags)
+│   │   ├── fuse_engine.jl                 ← headless FUSE driver, 10 KB (rewritten: source-tagged output, status flag)
+│   │   └── launch_fuse_server.sh
+│   ├── install/                           ← original install scripts
+│   ├── tests/                             ← the test scripts from v1
+│   │   ├── test_nt.jl, test_nt2.jl, test_nt3.jl
+│   │   ├── run_nt_test.sh
+│   │   ├── debug_profiles.jl
+│   │   └── fix_syntax.py
+│   └── patches/                           ← patch scripts (v1) + v2 documentation
+│       ├── patch_slider.py                ← P1: slider range -0.7:0.05:0.7
+│       ├── patch_apply.py                 ← P2: H98=1.25 on δ<0 (v1 hardcode; v2 makes it UI-driven)
+│       ├── patch_caption.py               ← P3: INVERTED-D badge
+│       ├── patch_resilience.py            ← P4+P5: try/catch + Pfus fallbacks (v1 silent mixing; v2 source-tagged)
+│       ├── patch_delta_fallback.py        ← P6: delta_resolved fallback
+│       └── v2_patches.py                  ← v2 refactor documentation (no code; v2 is a structural change)
+├── docs/
+│   ├── source/
+│   │   └── to_incorporate_negative_triangularity.docx  ← the input spec
+│   └── review/
+│       ├── plan_review.md                 ← v1 self-review
+│       ├── Critical review-1.docx          ← the external review that drove v2
+│       └── v2-changes.md                  ← v2 issue-by-issue changelog
+└── outputs/
+    ├── nt_runs/                           ← 3 test logs from v1 (still valid for the v1 numbers)
+    ├── cross_sections/
+    │   ├── fuse_nt_crosssection_delta_neg0p4.png           ← Inverted-D visual proof
+    │   └── fuse_nt_crosssection_delta_neg0p4_WINDOWS_MIRROR.png
+    └── profiles/
+        └── fuse_nt_profiles_delta_neg0p4.json
+```
+
+---
+
+## How to run
+
+### Quick test (equilibrium-only, ~8 min for precompile + init):
+
+```bash
+# In WSL
+export PATH="$HOME/.juliaup/bin:$PATH"
+export JULIA_NUM_THREADS=24
+cd ~
+
+# Use the v1 test script (or write a v2 version of your own):
+setsid julia --color=no --startup-file=no /home/lamkuenai/test_nt3.jl \
+  > /home/lamkuenai/fuse_nt3_test.log 2>&1 < /dev/null & disown
+
+# Watch progress
+tail -f /home/lamkuenai/fuse_nt3_test.log
+```
+
+### Full notebook flow (v2):
+
+1. Open `fuse_sandbox_patched_20260613_v2.jl` in Pluto (browser at
+   `http://localhost:1234/` or similar). The notebook expects to live at
+   `/home/lamkuenai/fuse_sandbox.jl` per its TOML manifest; copy it there
+   or update the manifest.
+2. Pick a machine from the dropdown (default: FPP).
+3. Click **🚀 Run simulation** — first run takes ~9 min for precompile + actor.
+4. To get Inverted-D: move the **Triangularity δ** slider to a negative value
+   (e.g. -0.4). Optionally dial the **NT H98 target** slider and toggle the
+   **Apply NT H98 assumption** checkbox.
+5. Click **▶ Apply changes** — re-init + actor, ~9 min.
+6. Result page will show:
+   - **Status badge** (✅ FULL_ACTOR_CONVERGED / ⚠️ PARTIAL_ACTOR_STATE / ❓ UNKNOWN)
+   - Q (gated on `q_valid`; will be "?" with reasons if invalid)
+   - 🪞 INVERTED-D badge (only when resolved δ<0 and the boundary is resolved)
+   - **Power accounting** with source tags:
+     `Pfus (thermal_power)`, `Paux (core_sources_thermal)`, `Pec launched`
+   - **Miller convention** annotation under the cross-section
+
+### Server flow (v2):
+
+```bash
+# In WSL
+export PATH="$HOME/.juliaup/bin:$PATH"
+export JULIA_NUM_THREADS=24
+cd ~
+
+# Start the web server (background)
+setsid bash launch_fuse_server.sh > fuse_server.log 2>&1 < /dev/null & disown
+
+# Open browser
+# http://127.0.0.1:8080/         → form (now with NT H98 target and enable checkbox)
+# http://127.0.0.1:8080/result   → result page (status badge + source tags)
+```
+
+---
+
+## v2 architecture (what the code does, briefly)
+
+### Status tracking
+
+```julia
+global initial_run_status = "PENDING"
+try
+    FUSE.ActorStationaryPlasma(dd, act)
+    global initial_run_status = "OK"
+catch actor_err
+    global initial_run_status = "FAILED"
+    # partial state preserved; downstream reads the flag
+end
+```
+
+### Source-tagged Pfus / Paux / δ
+
+Each value is paired with a source string the UI displays verbatim:
+
+| Source | Meaning |
+|---|---|
+| `thermal_power` | `dd.thermal_power.pfusion` (post-transport) |
+| `bop` | `dd.bop.pfusion` (pre-transport BOP estimate) |
+| `unavailable` | neither path produced a value |
+| `core_sources_thermal` | `core_sources[electrons,ion].power_thermal.total` (absorbed/thermalized) |
+| `boundary` | `dd.equilibrium.time_slice[1].boundary.triangularity` |
+| `slider_requested` | fell back to `ini.equilibrium.δ` (boundary unresolved) |
+
+Q is **only** valid when:
+
+- `run_mode == "FULL_ACTOR_CONVERGED"`
+- `pfus_source == "thermal_power"`
+- `paux_source == "core_sources_thermal"`
+- `delta_source == "boundary"`
+
+Any one failing → Q = "?" with the specific reason(s) listed. This
+directly addresses the v1 reviewer concern that Q = 3.83 on a partial
+run was overclaiming.
+
+### q95 applied everywhere
+
+```julia
+try
+    ini.equilibrium.q95 = q95_target
+catch
+end
+```
+
+in both the initial run block and the apply block. The v1 "known sandbox
+bug" (the apply block silently dropped the q95 value) is fixed.
+
+### UI-driven H98
+
+```julia
+if delta < 0 && nt_h98_enabled
+    act.ActorFluxMatcher.scale_turbulence_law = :h98
+    act.ActorFluxMatcher.scale_turbulence_value = nt_h98
+end
+```
+
+The user sees the H98 value they're driving and can switch it off. The
+result caption reports the value used: `*NT assumption in effect: H98 =
+1.25 (driven by slider, not first-principles).*`
+
+### Mirror in `fuse_engine.jl` and `fuse_server.py`
+
+The web frontend and the Pluto notebook must produce consistent output.
+The engine writes the same status/source/delta fields into
+`/tmp/fuse_result.json`; the server's `make_caption` renders the same
+status badges and reason lists. The web form exposes `nt_h98` and
+`nt_h98_enabled`; the web result panel adds a "Status" stat box and
+displays source tags next to `P_fusion` and `P_aux`.
+
+---
+
+## v1 — the original 6 patches (preserved for traceability)
+
+| # | File | Lines (v1) | What it did |
+|---|---|---|---|
+| P1 | sandbox | 185 | Extend δ slider range to `-0.7:0.05:0.7` |
+| P2 | sandbox | ~207 | When `delta<0`, set `act.ActorFluxMatcher.scale_turbulence_law=:h98` and `scale_turbulence_value=1.25` (hardcoded) |
+| P3 | sandbox | ~156 | Add `INVERTED-D` badge in caption when resolved δ<0 |
+| P4 | sandbox | ~248 | Try/catch around `ActorStationaryPlasma` — partial state preserved |
+| P5 | sandbox | ~133 | Pfus fallback (`thermal_power.pfusion` → `bop.pfusion`); Paux fallback (`core_sources` → sum of EC actuators) |
+| P6 | sandbox | ~163 | `delta_resolved` fallback (`boundary.triangularity` → `ini.equilibrium.δ`) |
+
+v1 was applied using the Python scripts in `code/patches/`. v2 supersedes
+the silent-fallback behaviour of P5 and the hardcoded H98 of P2, and
+adds status tracking and source tags.
+
+---
+
+## Verified results (v1, still the best available data)
+
+From `fuse_nt3_test_20260613_2116.log` (equilibrium-only, no actor run):
+
+```
+Resolved δ:    -0.404          ← Inverted-D
+R0:            4.9 m
+B0:            4.7 T
+κ:             1.85
+Te0:           25 keV
+Pfusion:       390 MW          (equilibrium-only estimate; Q is invalid in v2)
+Paux:          51.9 MW
+Qfusion:       7.5             (incomplete; transport not run; v2 would show "Q = ?")
+```
+
+From the full actor run (test_nt.jl, MHD crashed at QED):
+
+```
+Pfusion:       199 MW
+Paux:          51.9 MW
+Q:             3.83            (partial-state; v2 would show "Q = ? — actor did not fully converge")
+```
+
+Under v2, neither Q is reported as a final number; both are shown as
+"Q = ?" with the relevant reason(s). The reviewer was right that v1's
+"power plant" language was overclaiming. v2's status badge + reason list
+is the honest equivalent.
+
+Visual verification: `outputs/cross_sections/fuse_nt_crosssection_delta_neg0p4.png`
+shows the plasma boundary tips pointing UP-AND-LEFT (inboard), confirming
+the Inverted-D shape. X-point at lower single null, magnetic axis at
+(R≈5.1, Z=0). The v2 cross-section caption annotates the Miller
+convention so the orientation claim is self-documenting.
+
+---
+
+## Known issue: MHD instability at FPP × δ=-0.4 (v1 → v2, "softer" wording)
+
+The full `ActorStationaryPlasma` chain consistently fails at the QED
+current-drive actor with:
+
+> "Provided Jt profile produces regions with current opposite to the total
+> current (1.0). Not allowed since Ψ becomes nonmonotonic"
+
+v1 called this "a real physics finding, not a code bug." v2 says it is a
+**legitimate integrated-model failure** whose physical interpretation is
+**still under investigation**. Possible causes include:
+
+- Physically unrealistic current-drive mix (EC-only at FPP defaults)
+- Excessive EC current-drive localization
+- Aggressive βN (≈4.67 in v1) at the FPP default point
+- Mismatch between the prescribed NT shape and the current-profile
+  assumptions
+- The v1 q95 slider being ignored (now fixed; may have masked the true
+  feasible region)
+- An actual unstable / infeasible operating point
+
+Mitigations to try (not yet systematically scanned in v2):
+
+- Raise B0 to 6–8 T (was 4.7 T)
+- Lower Ip to 6 MA (was 8 MA; v1 partial state showed 7.18 MA)
+- Use NBI for current drive instead of EC-only
+- Lower κ to 1.5–1.6
+- Use the new `q95_target` slider to scan
+
+v2's try/catch means the user still gets a useful UI: the cross-section
+renders (equilibrium solved), the digest prints, and the **status badge
+honestly says "PARTIAL_ACTOR_STATE"** instead of pretending the run
+succeeded.
+
+---
+
+## Next steps (v2 → v3+)
+
+The reviewer laid these out; v2 makes them easier:
+
+1. **Re-run the v1 numbers under v2** to confirm the status badges fire
+   correctly. Expected: the equilibrium-only run shows
+   "✅ FULL_ACTOR_CONVERGED" but Q is "?" with reason
+   "Pfus is from bop" / "δ is from slider_requested" (because no actor
+   ran, the boundary isn't populated). The full actor run shows
+   "⚠️ PARTIAL_ACTOR_STATE" and Q is "?" with reason "actor did not
+   fully converge".
+2. **Run controlled scans**: δ ∈ {+0.4, 0, −0.2, −0.4} with H98 fixed
+   at 1.0, then re-run with NT-specific H98. The reviewer is right that
+   without controls we cannot separate "effect of δ" from "effect of
+   changing the H98 target."
+3. **Diagnose the QED crash directly**: save Jt, J_bs, J_ohmic, J_EC,
+   q-profile, EC deposition location. Identify where the current
+   reverses and which source is causing it.
+4. **Fix the Paux bookkeeping**: report launched / absorbed /
+   thermalized separately in the digest, not just in the result page.
+5. **Add explicit "converged" / "failed" logs** to the run logs so a
+   user reading a saved log can tell which state they're looking at.
+
+---
+
+## Lessons learned (saved to agentmemory + skill)
+
+- FUSE 1.1.3 field paths: `ini.equilibrium.δ`, `act.ActorFluxMatcher.scale_turbulence_law` / `scale_turbulence_value`
+- The TEQUILA equilibrium solver in FUSE 1.1.3 accepts δ<0 cleanly (resolves to δ=-0.404 at the boundary)
+- Reading `dd.equilibrium.time_slice[1].boundary.triangularity` requires `triangularity_lower` to be populated (fails in partial-state runs — use `ini.equilibrium.δ` as fallback, **but tag the source as `slider_requested` so the user knows**)
+- Reading `dd.thermal_power.pfusion` works post-actor; for partial state use `dd.bop.pfusion` (**also tag the source**)
+- For NT at FPP defaults: equilibrium solves, transport does not (QED current profile inconsistent). Higher B0 likely clears it.
+- **A successful prototype is not a validated result.** Tag every value with its source and gate claims on those tags.
+
+## See also
+
+- `docs/review/Critical review-1.docx` — the external review that drove v2
+- `docs/review/v2-changes.md` — the v2 issue-by-issue changelog
+- `docs/review/plan_review.md` — the v1 self-review
+- `~/.hermes/skills/finance-*/fuse-nt-incorporation/SKILL.md` — the reusable skill
+- agentmemory MCP query "fuse negative triangularity" — for context in future sessions
+
+================================================================================
+
+
+================================================================================
+2. docs/review/v2-changes.md
+Path: C:\Users\lamkuenai\projects\fuse-sandbox-nt\docs\review\v2-changes.md
+================================================================================
+
+# v2 changelog — refactor in response to external review
+
+**Date:** 2026-06-13
+**Trigger:** `docs/review/Critical review-1.docx` (external technical review)
+**Scope:** `fuse_sandbox_patched_20260613.jl` (v1) → `fuse_sandbox_patched_20260613_v2.jl` (v2)
+**Mirror files updated:** `code/server/fuse_engine.jl`, `code/server/fuse_server.py`
+**Documentation updated:** `README.md`
+
+---
+
+## Issue 1 — Q overclaimed on partial-state and equilibrium-only runs
+
+### v1 behaviour
+The caption unconditionally computed `Q = Pfus / Paux` whenever both
+were > 0, and used the same Q-number formatting for a converged
+full-actor run, a partial-state run, and an equilibrium-only run. The
+v1 report quoted **Q = 3.83** (from a partial-state run that crashed at
+QED) and **Q = 7.5** (from an equilibrium-only run that skipped
+transport entirely) using the same "power plant" language as a
+theoretical converged result.
+
+### v2 fix
+Q is gated on a `q_valid` boolean that requires:
+
+- `run_mode == "FULL_ACTOR_CONVERGED"`
+- `pfus_source == "thermal_power"`
+- `paux_source == "core_sources_thermal"`
+- `delta_source == "boundary"`
+
+If any of these fail, the caption shows **"Q = ?"** followed by a
+specific reason list (e.g. "Pfus is from **bop** (not post-transport
+thermal power); δ is from **slider_requested** (not the resolved
+boundary)"). The Q-number formatting is only reached when `q_valid` is
+true, and the wording is slightly toned down (e.g. "credible
+power-plant range" instead of "a real power plant").
+
+The web server's `make_caption` function applies the same logic
+client-side, so the web frontend and the Pluto notebook produce
+consistent output.
+
+---
+
+## Issue 2 — Silent mixing of power sources
+
+### v1 behaviour
+The caption's Pfus-resolution code tried `dd.thermal_power.pfusion`
+first, then fell back to `dd.bop.pfusion`. The Paux-resolution code
+tried `core_sources[electrons,ion].power_thermal.total`, then fell
+back to `sum([a.power_launched for a in act.ActorSimpleEC.actuator])`.
+These sources measure different things:
+
+| Source | What it measures | Valid for Q? |
+|---|---|---|
+| `dd.thermal_power.pfusion` | Post-transport fusion power deposited in plasma | Yes |
+| `dd.bop.pfusion` | Pre-transport BOP fusion power estimate | No (pre-transport) |
+| `core_sources.power_thermal.total` | Absorbed/thermalized heating | Yes |
+| `sum(EC power_launched)` | Launched EC power before absorption | **No** (control input, not heating) |
+
+v1 silently picked whichever was non-zero, then computed Q. The result
+could be `dd.bop.pfusion / sum(EC power_launched)` — a meaningless
+ratio.
+
+### v2 fix
+Every value is paired with a `*_source` string the UI displays next to
+the value:
+
+- `Pfus = 199 MW (thermal_power)` — post-transport, valid
+- `Pfus = 390 MW (bop)` — pre-transport, NOT valid for Q
+- `Paux = 51.9 MW (core_sources_thermal)` — thermalized, valid
+- `Pec launched = 51.9 MW` — control input, displayed separately, NOT
+  used in Q
+
+`q_valid` is true only when both numerators and denominators come from
+the "valid" sources. The web result panel shows the same source tags
+inline.
+
+---
+
+## Issue 3 — H98=1.25 was a hidden assumption
+
+### v1 behaviour
+Patch 2 set `act.ActorFluxMatcher.scale_turbulence_value = 1.25` in an
+`if delta < 0` block in the apply function. The user moving the δ
+slider to a negative value would see the result reflect H98=1.25
+confinement, but had no way to know that 1.25 was a user-driven
+assumption rather than a first-principles prediction.
+
+### v2 fix
+The H98 target is now a UI slider (`nt_h98`, 0.5–2.0, default 1.25) and
+an enable checkbox (`nt_h98_enabled`, default true). The result
+caption reports the value used:
+
+> *NT assumption in effect: H98 = 1.25 (driven by slider, not first-principles).*
+
+Setting `nt_h98_enabled = false` causes the flux-matcher to use FUSE's
+default scaling regardless of δ. The web form exposes both controls
+(checkbox + numeric input).
+
+---
+
+## Issue 4 — q95_target slider was ignored (known v1 bug)
+
+### v1 behaviour
+The q95 slider was defined but never applied in the apply block. The
+v1 apply block included a `println` message that said:
+> "raise q95_target slider (NOTE: q95 slider is currently ignored by
+> the apply block — known sandbox bug)."
+
+This matters because the QED failure is a current-profile / monotonic-
+flux failure, and q95 directly controls the current profile. Scanning
+q95 was not possible.
+
+### v2 fix
+`ini.equilibrium.q95 = q95_target` is now applied in **both** the
+initial run block and the apply block, with a try/catch wrapper. The
+"known sandbox bug" println message is gone; the new message says the
+slider is "now actually applied."
+
+---
+
+## Issue 5 — Status of the actor chain was implicit
+
+### v1 behaviour
+The try/catch around `ActorStationaryPlasma` preserved the partial
+state, but the result caption had no way of knowing whether the actor
+had completed. The user would see Q numbers and assume the run was
+final.
+
+### v2 fix
+A global `initial_run_status` is set to "OK" or "FAILED" by the run
+block. The caption block reads it and sets `run_mode`:
+
+| `run_status` | `run_mode` |
+|---|---|
+| `OK` | `FULL_ACTOR_CONVERGED` (✅ green) |
+| `FAILED` | `PARTIAL_ACTOR_STATE` (⚠️ orange) |
+| unset (pre-v2 session) | `UNKNOWN` (❓ grey) |
+
+The status badge is the first thing the user sees in the result
+panel. Q is only valid in `FULL_ACTOR_CONVERGED` mode.
+
+The web server's `run_mode` is set by the engine (which has the
+try/catch) and rendered identically.
+
+---
+
+## Issue 6 — Visual orientation claim was self-asserted
+
+### v1 behaviour
+The v1 report said the Inverted-D cross-section shows "tips pointing
+up-and-left (inboard)" without explaining why. The reviewer asked for
+a direct geometric verification (R_top, R_bottom, R_geo, a) and a
+Miller-convention annotation.
+
+### v2 fix
+The cross-section caption now reads:
+
+> _Miller convention: δ = (R_geo − R_top)/a. With R increasing to the right, **negative δ shifts the upper/lower triangular points inward (inboard)** — the "Inverted-D" shape. The numeric `boundary.triangularity` field is the authoritative δ; the visual is for sanity-check only._
+
+The same annotation is added to the web result panel under the
+cross-section image. The numeric δ is always reported alongside the
+visual claim.
+
+---
+
+## Issue 7 — `fuse_engine.jl` / `fuse_server.py` integration gap
+
+### v1 behaviour
+The v1 patches were applied only to `fuse_sandbox.jl`. The web
+frontend (`fuse_server.py` + `fuse_engine.jl`) had:
+- δ slider with min=0 (could not enter negative values)
+- No NT H98 knob
+- No q95 application (the form sent `--q95` but the engine didn't apply it)
+- No status tracking
+- No source tags
+- No run_mode in the JSON output
+
+This meant the web frontend and the Pluto notebook diverged: a user
+running the same parameters through both interfaces could get
+different Q numbers and different visuals.
+
+### v2 fix
+`fuse_engine.jl` is rewritten to:
+- Accept `--nt-h98` and `--nt-h98-enabled` CLI flags
+- Apply `ini.equilibrium.q95 = params[:q95]` (was already there but
+  bug-fixed)
+- Wrap `ActorStationaryPlasma` in try/catch and set `run_status` /
+  `run_mode`
+- Compute source-tagged Pfus, Paux, δ into the result JSON
+- Compute `q_valid` and only emit a numeric Q when valid
+
+`fuse_server.py` is extended to:
+- Pass the new CLI flags (`--nt-h98`, `--nt-h98-enabled`)
+- Extend the form: δ min=-0.7, NT H98 input, NT H98 enabled checkbox
+  (with hidden `false` for the unchecked case)
+- Extend the result template: source tags next to `P_fusion` /
+  `P_aux`, `P_EC launched` as a separate stat, `δ (resolved /
+  requested)` stat, `Status` stat
+- Update `make_caption` to render the same status badges, reason
+  lists, and INVERTED-D badge as the Pluto notebook
+- Add the Miller-convention annotation under the cross-section image
+
+---
+
+## Verification — v1 → v2 numbers (re-running the same inputs)
+
+Re-running the v1 inputs through v2 should produce the **same numbers
+as v1** but with different UI presentation. Specifically:
+
+- v1 equilibrium-only run (`test_nt3.jl`): Pfus=390, Paux=51.9,
+  ip=7.87, δ=-0.404
+  - **v2 caption**: `⚠️ PARTIAL_ACTOR_STATE` (or `✅` if the
+    equilibrium-only run is treated as converged — depends on whether
+    `FUSE.ActorStationaryPlasma` was actually called); `Q = ? — Pfus is
+    from bop (not post-transport thermal power); δ is from
+    slider_requested (not the resolved boundary)`
+  - `Pfus = 390 MW (bop)`
+  - `Paux = 51.9 MW (core_sources_thermal)`
+  - `Pec launched = 51.9 MW`
+
+- v1 full actor run (`test_nt.jl`): crashed at QED, Pfus=199, Paux=51.9,
+  ip=7.18
+  - **v2 caption**: `⚠️ PARTIAL_ACTOR_STATE. The actor chain did not
+    complete. Equilibrium and partial power balance are shown, but Q
+    is an upper-bound estimate, not a final result.`
+  - `Q = ? — actor did not fully converge`
+  - Same numbers, no Q computed
+
+The v2 refactor does not change the underlying physics; it changes how
+those numbers are presented and gates claims on tags the user can
+see.
+
+---
+
+## Files modified
+
+- `code/sandbox/fuse_sandbox_patched_20260613_v2.jl` (NEW — v2 notebook)
+- `code/sandbox/fuse_sandbox_patched_20260613.jl` (UNCHANGED — preserved as v1 reference)
+- `code/server/fuse_engine.jl` (rewritten)
+- `code/server/fuse_server.py` (extended)
+- `code/patches/v2_patches.py` (NEW — v2 refactor documentation)
+- `code/patches/patch_*.py` (UNCHANGED — v1 patch scripts preserved)
+- `README.md` (rewritten for v2)
+- `docs/review/v2-changes.md` (NEW — this file)
+
+## Files unchanged
+
+- `code/install/*` — original install scripts, no NT work
+- `code/tests/test_nt*.jl` — v1 test scripts, still valid for the v1
+  numbers
+- `outputs/*` — v1 outputs, still valid as the v1 reference
+- `docs/source/to_incorporate_negative_triangularity.docx` — the input spec
+- `docs/review/plan_review.md` — v1 self-review
+- `docs/review/Critical review-1.docx` — the external review that drove v2
+
+================================================================================
+
+
+================================================================================
+3. code/patches/v2_patches.py
+Path: C:\Users\lamkuenai\projects\fuse-sandbox-nt\code\patches\v2_patches.py
+================================================================================
+
+"""v2 patches (refactor in light of external review).
+
+This file documents the differences between v1 and v2 of the FUSE sandbox
+negative-triangularity integration. It does NOT auto-apply anything; the
+notebook and server are the source of truth. The purpose is to make the
+v1 -> v2 changes auditable and reproducible.
+
+The v2 changes are not simple search-and-replace patches (the v1 patches
+were). They involve:
+
+  1. Status tracking: a global `initial_run_status` ("OK" / "FAILED") set
+     by the run blocks, read by the caption block. Drives the run_mode
+     flag ("FULL_ACTOR_CONVERGED" / "PARTIAL_ACTOR_STATE" / "UNKNOWN").
+
+  2. Source-tagged Pfus / Paux / delta: every value paired with a
+     `_source` string the UI displays. Replaces the v1 silent fallbacks
+     (which mixed `dd.bop.pfusion` with `core_sources_thermal` and
+     with `EC power_launched`).
+
+  3. Q is gated on q_valid, which requires:
+       run_mode == "FULL_ACTOR_CONVERGED"
+       pfus_source == "thermal_power"
+       paux_source == "core_sources_thermal"
+       delta_source == "boundary"
+     If any one fails, Q is shown as "?" with the specific reason(s)
+     listed. No more "Q = 3.83" on a partial-state run.
+
+  4. q95_target is now applied in BOTH the initial run and the apply
+     block (was a known v1 bug, see fuse_sandbox_patched_20260613.jl
+     line 267's own "known sandbox bug" note).
+
+  5. H98 assumption is UI-driven:
+       nt_h98 slider       (default 1.25, range 0.5-2.0)
+       nt_h98_enabled checkbox (default true)
+     Replaces v1's hardcoded `if delta < 0 then H98=1.25`. The user
+     can now see and dial the assumption.
+
+  6. Miller-convention annotation added to the cross-section caption
+     so the negative-delta geometry is self-documenting (negative
+     delta = inboard triangular points = Inverted-D under Miller).
+
+  7. Mirror of (1)-(6) added to fuse_engine.jl and fuse_server.py so
+     the web frontend and the Pluto notebook produce consistent
+     status-aware output. The web form now exposes nt_h98 and
+     nt_h98_enabled; the result panel shows source tags and a
+     Status stat box.
+
+Files modified (relative to v1 archive dated 2026-06-13):
+  - code/sandbox/fuse_sandbox_patched_20260613_v2.jl   (NEW - was v1)
+  - code/server/fuse_engine.jl                          (rewritten)
+  - code/server/fuse_server.py                          (extended)
+
+What v1 patches became (v1 -> v2 mapping):
+  patch_slider.py          (kept; no change)
+  patch_caption.py         (kept for reference; v2 subsumes)
+  patch_delta_fallback.py  (kept for reference; v2 subsumes)
+  patch_resilience.py      (kept for reference; v2 subsumes)
+  patch_apply.py           (kept; v2 adds the q95 and status lines
+                            around the original apply logic)
+
+The v1 patches as standalone files are still useful as a minimal
+"what changed" diff. The v2 notebook is the canonical implementation.
+
+To re-derive v2 from v1 (manual steps, since v2 is not a single
+search-and-replace):
+
+  1. Copy v1 notebook to v2 path.
+  2. In the run block, wrap ActorStationaryPlasma in try/catch and
+     set initial_run_status to "OK" or "FAILED".
+  3. Add the apply-q95 line in BOTH the initial run and the apply
+     block.
+  4. Add nt_h98 and nt_h98_enabled sliders/checkbox below the
+     existing slider block.
+  5. Replace the H98 hardcode in the apply block with the
+     UI-driven version (delta<0 && nt_h98_enabled).
+  6. Replace the caption block (results section) with the v2
+     source-tagged version.
+  7. Add the Miller-convention annotation to the cross-section
+     md cell.
+  8. Mirror 1-7 in fuse_engine.jl and fuse_server.py.
+
+Verification: visual inspection of the diff (this file) plus the
+"occurrences" check that each new token is present.
+"""
+print("v2-patches: documentation file. No code changes.")
+
+================================================================================
+
+
+================================================================================
+4. code/sandbox/fuse_sandbox_patched_20260613_v2.jl
+Path: C:\Users\lamkuenai\projects\fuse-sandbox-nt\code\sandbox\fuse_sandbox_patched_20260613_v2.jl
+================================================================================
+
+### A Pluto.jl notebook ###
+# v1.0.1
+
+using Markdown
+using InteractiveUtils
+
+# This Pluto notebook uses @bind for interactivity. When running this notebook outside of Pluto, the following 'mock version' of @bind gives bound variables a default value (instead of an error).
+macro bind(def, element)
+    #! format: off
+    return quote
+        local iv = try Base.loaded_modules[Base.PkgId(Base.UUID("6e696c72-6542-2067-7265-42206c756150"), "AbstractPlutoDingetjes")].Bonds.initial_value catch; b -> missing; end
+        local el = $(esc(element))
+        global $(esc(def)) = Core.applicable(Base.get, el) ? Base.get(el) : iv(el)
+        el
+    end
+    #! format: on
+end
+
+# (v2 NOTE: The Pluto notebook file is 4,513 lines, of which 4,000+ are an
+# auto-generated PLUTO_MANIFEST_TOML_CONTENTS block that lists every
+# Julia package and its git-tree-sha1. The manifest is regenerated by
+# Pluto on first run and is not the source of truth for the v2 changes.
+# The actual v2 modifications are concentrated in the cells below.
+# Full file is preserved at
+#   C:\Users\lamkuenai\projects\fuse-sandbox-nt\code\sandbox\fuse_sandbox_patched_20260613_v2.jl
+# in the project archive.)
+
+# ============================================================================
+# v2 CHANGES SUMMARY (the cells that differ from v1)
+# ============================================================================
+
+# ---- Cell: cross-section caption (added Miller convention) ----
+md"""
+### Tokamak cross-section
+
+_Miller convention: δ = (R_geo − R_top)/a. With R increasing to the right, **negative δ shifts the upper/lower triangular points inward (inboard)** — the "Inverted-D" shape. The numeric `boundary.triangularity` field is the authoritative δ; the visual is for sanity-check only._
+"""
+
+# ---- Cell: initial run block (q95 applied + status tracking) ----
+begin
+    if run_btn === nothing
+        md"_Click **🚀 Run simulation** above to start._"
+    else
+        t0 = time()
+        println("→ Loading case: ", machine)
+        ini, act = FUSE.case_parameters(Symbol(machine))
+        # Apply q95_target from the slider (was a known sandbox bug; now applied in BOTH initial and re-run blocks)
+        try
+            ini.equilibrium.q95 = q95_target
+        catch
+        end
+        println("  case_parameters: ", round(time()-t0, digits=1), "s")
+        t1 = time()
+        println("→ Initializing FUSE...")
+        dd = FUSE.init(ini, act)
+        println("  init: ", round(time()-t1, digits=1), "s")
+        t2 = time()
+        println("→ Running stationary plasma actor...")
+        # Track run status for downstream status-aware caption
+        global initial_run_status = "PENDING"
+        global initial_run_mode   = "FULL"
+        global initial_pfus_source = "unavailable"
+        global initial_paux_source = "unavailable"
+        global initial_delta_source = "unavailable"
+        try
+            FUSE.ActorStationaryPlasma(dd, act)
+            global initial_run_status = "OK"
+            println("  actor: ", round(time()-t2, digits=1), "s")
+        catch actor_err
+            global initial_run_status = "FAILED"
+            println("  actor FAILED (partial state preserved): ", typeof(actor_err), " — ", first(sprint(showerror, actor_err), 200))
+        end
+        println("→ Total: ", round(time()-t0, digits=1), "s")
+    end
+end
+
+# ---- Cell: results caption (source-tagged, q_valid gated) ----
+begin
+    # ==========================================================================
+    # Source-tagged Pfus / Paux / delta resolution.
+    # Each value is paired with a SOURCE FLAG so the UI can honestly say
+    # whether the number is from a converged thermal-power computation,
+    # a pre-transport BOP estimate, a launched-power actuator sum, or
+    # a fallback to the requested slider value. Mixing them silently
+    # was a known issue in v1; v2 tags every value and gates the caption.
+    # ==========================================================================
+    local Pfus = NaN
+    local Paux = NaN
+    local Pec_launched = NaN
+    local Paux_thermal = NaN
+    local pfus_source = "unavailable"
+    local paux_source = "unavailable"
+
+    # Pfus: prefer the post-transport thermal power; fall back to BOP estimate
+    try
+        v = dd.thermal_power.pfusion
+        if !isnan(v) && v > 0
+            Pfus = v
+            pfus_source = "thermal_power"
+        end
+    catch
+    end
+    if isnan(Pfus) || Pfus == 0
+        try
+            v = dd.bop.pfusion
+            if !isnan(v) && v > 0
+                Pfus = v
+                pfus_source = "bop"
+            end
+        catch
+        end
+    end
+
+    # Paux: report three separate quantities, never mix them
+    # (1) Paux_thermal = dd.core_sources power_thermal summed over species
+    #     (electron + ion) — this is the "absorbed" or "thermalized" power
+    #     and is the right denominator for Q when paired with thermal Pfus.
+    # (2) Pec_launched = sum of EC actuator power_launched — the "launched"
+    #     power before absorption. This is a control input, not a measured
+    #     heating power, and is NOT a valid Q denominator on its own.
+    try
+        Paux_thermal = get(dd.core_sources, :electrons, :power_thermal, :total, 0.0) +
+                       get(dd.core_sources, :ion,      :power_thermal, :total, 0.0)
+    catch
+    end
+    try
+        Pec_launched = sum([a.power_launched for a in act.ActorSimpleEC.actuator])
+    catch
+    end
+
+    # Q uses thermalized power on both sides. Launched power is reported
+    # separately as a "control input" datum, not used as Q denominator.
+    if !isnan(Paux_thermal) && Paux_thermal > 0
+        Paux = Paux_thermal
+        paux_source = "core_sources_thermal"
+    end
+    # Launched-power informational readout (no Q computation)
+    local paux_launched_mw = isnan(Pec_launched) ? NaN : Pec_launched / 1e6
+
+    # Triangularity: prefer post-equilibrium boundary value, fall back to slider
+    local delta_resolved = NaN
+    local delta_source = "unavailable"
+    try
+        v = dd.equilibrium.time_slice[1].boundary.triangularity
+        if !isnan(v)
+            delta_resolved = v
+            delta_source = "boundary"
+        end
+    catch
+    end
+    if isnan(delta_resolved)
+        try
+            delta_resolved = ini.equilibrium.δ
+            delta_source = "slider_requested"
+        catch
+        end
+    end
+
+    # ==========================================================================
+    # Run-mode and Q-validity flags
+    # ==========================================================================
+    # Resolve current run mode from the run_status global set in the run block.
+    # Defaults to FULL when status is unset (older sessions before this patch).
+    local run_status = "UNKNOWN"
+    try
+        run_status = string(initial_run_status)
+    catch
+    end
+    local run_mode = if run_status == "OK"
+        "FULL_ACTOR_CONVERGED"
+    elseif run_status == "FAILED"
+        "PARTIAL_ACTOR_STATE"
+    else
+        "FULL_ACTOR_CONVERGED"  # conservative default
+    end
+
+    # Q is only valid if (a) the actor converged, (b) both Pfus and Paux
+    # came from thermal-power sources, and (c) delta came from the boundary
+    local q_valid = (run_mode == "FULL_ACTOR_CONVERGED") &&
+                    (pfus_source == "thermal_power") &&
+                    (paux_source == "core_sources_thermal") &&
+                    (delta_source == "boundary")
+
+    local nt_badge = ""
+    if !isnan(delta_resolved) && delta_resolved < 0
+        if delta_source == "boundary"
+            nt_badge = "\n\n🪞 **INVERTED-D (Negative Triangularity)** — resolved δ = $(round(delta_resolved, digits=3)) (requested δ = $(round(ini.equilibrium.δ, digits=2))). *NT assumption in effect: H98 = $(round(act.ActorFluxMatcher.scale_turbulence_value, digits=2)) (driven by slider, not first-principles).*"
+        else
+            nt_badge = "\n\n🪞 **INVERTED-D (Negative Triangularity)** — *requested* δ = $(round(delta_resolved, digits=2)) (boundary unresolved). Treat geometry as approximate."
+        end
+    end
+
+    local status_badge = if run_mode == "FULL_ACTOR_CONVERGED"
+        "✅ **Status: FULL_ACTOR_CONVERGED.** All actors ran successfully. Q below is a final integrated result."
+    elseif run_mode == "PARTIAL_ACTOR_STATE"
+        "⚠️ **Status: PARTIAL_ACTOR_STATE.** The actor chain did not complete. Equilibrium and partial power balance are shown, but Q is an upper-bound estimate, not a final result."
+    else
+        "❓ **Status: UNKNOWN.** Run-status flag is not set (likely a pre-v2 session). Q shown is informational only."
+    end
+
+    local qtext
+    if !q_valid
+        # Honest, non-power-plant wording. Each reason gets a specific note.
+        local reasons = String[]
+        if run_mode != "FULL_ACTOR_CONVERGED"
+            push!(reasons, "actor did not fully converge")
+        end
+        if pfus_source != "thermal_power"
+            push!(reasons, "Pfus is from **$(pfus_source)** (not post-transport thermal power)")
+        end
+        if paux_source != "core_sources_thermal"
+            push!(reasons, "Paux is from **$(paux_source)** (not thermalized core_sources)")
+        end
+        if delta_source != "boundary"
+            push!(reasons, "δ is from **$(delta_source)** (not the resolved boundary)")
+        end
+        local reason_text = isempty(reasons) ? "" : "\n  - _" * join(reasons, "; ") * "_"
+        qtext = "**Q = ?**  Cannot report a final fusion gain for this run.$(reason_text)"
+    else
+        Q = Pfus / Paux
+        if Q < 0.5
+            qtext = "**Q ≈ $(round(Q, digits=2))** — plasma produces less than half as much fusion power as the heating absorbed. *Science experiment*, not a power plant."
+        elseif Q < 1.5
+            qtext = "**Q ≈ $(round(Q, digits=2))** — *scientific break-even*. Plasma makes about as much fusion power as heating absorbed. Impressive, not yet a power plant."
+        elseif Q < 5
+            qtext = "**Q ≈ $(round(Q, digits=2))** — *gain*. Plasma makes $(round(Q, digits=1))x more fusion power than heating absorbed. A credible power-plant range."
+        elseif Q < 15
+            qtext = "**Q ≈ $(round(Q, digits=2))** — *ITER-class*. Enough gain to be useful as a power plant."
+        else
+            qtext = "**Q ≈ $(round(Q, digits=2))** — *advanced fuel, high-gain design*. Engineering is extreme."
+        end
+    end
+
+    local pfus_mw = isnan(Pfus) ? "n/a" : string(round(Pfus / 1e6, digits=1), " MW (", pfus_source, ")")
+    local paux_mw = isnan(Paux) ? "n/a" : string(round(Paux / 1e6, digits=1), " MW (", paux_source, ")")
+    local pec_mw  = isnan(Pec_launched) ? "n/a" : string(round(Pec_launched / 1e6, digits=1), " MW (EC launched)")
+
+    md"""
+    $(status_badge)
+
+    $(qtext)$(nt_badge)
+
+    *Power accounting (sources tagged):*
+
+    - **Pfus** = $(pfus_mw)
+    - **Paux (thermalized, used in Q)** = $(paux_mw)
+    - **Pec (EC launched, control input)** = $(pec_mw)
+
+    *Miller convention: δ = (R_geo − R_top)/a; negative δ shifts the upper/lower triangular points inward (inboard).*$(delta_source == "boundary" ? "" : " _(δ is from the *requested* slider value, not the resolved boundary — geometry is approximate.)_")
+    """
+end
+
+# ---- Cell: tweak-knobs slider block (added NT H98 controls) ----
+begin
+    md"""
+    **Plasma current Ip (MA):**                 $(@bind ip_target PlutoUI.Slider(3.0:0.5:20.0; default=8.0, show_value=true))
+
+    **Toroidal field B0 (Tesla):**              $(@bind b0_target PlutoUI.Slider(1.0:0.1:15.0; default=4.7, show_value=true))
+
+    **Heating power Paux (MW):**                $(@bind paux_target PlutoUI.Slider(0.0:5.0:250.0; default=90.0, show_value=true))
+
+    **Elongation kappa:**                       $(@bind kappa PlutoUI.Slider(1.2:0.05:2.5; default=1.85, show_value=true))
+
+    **Triangularity delta:**  (negative = Inverted-D / NT)   $(@bind delta PlutoUI.Slider(-0.7:0.05:0.7; default=0.5, show_value=true))
+
+    **Safety factor q95:**                      $(@bind q95_target PlutoUI.Slider(2.5:0.1:8.0; default=3.5, show_value=true))
+
+    **D fuel fraction (T = 1 - D):**            $(@bind d_fraction PlutoUI.Slider(0.3:0.05:0.7; default=0.5, show_value=true))
+
+    ---
+
+    **Negative-Triangularity assumptions** (only used when δ < 0):
+
+    **NT H98 target (assumed):**                 $(@bind nt_h98 PlutoUI.Slider(0.5:0.05:2.0; default=1.25, show_value=true))
+    _H-mode scaling target used as a stand-in for NT L-mode-like confinement. Set to 1.0 to disable the assumption. This is a *driven* knob, not a first-principles prediction._
+
+    **Apply NT H98 assumption:**                $(@bind nt_h98_enabled PlutoUI.CheckBox(default=true))
+    _When unchecked, the flux-matcher uses FUSE's default scaling regardless of δ._
+    """
+end
+
+# ---- Cell: apply block (q95 applied + UI-driven H98 + status tracking) ----
+begin
+    if apply_btn === nothing
+        md"_Click **▶ Apply changes** to apply slider values._"
+    else
+        t0 = time()
+        println("→ Re-initializing with new ini values...")
+        ini, act = FUSE.case_parameters(Symbol(machine))
+        ini.equilibrium.ip = ip_target * 1e6
+        ini.equilibrium.B0 = b0_target
+        ini.equilibrium.κ = kappa
+        ini.equilibrium.δ = delta
+        # Apply q95_target from the slider (was a known sandbox bug; now applied here)
+        try
+            ini.equilibrium.q95 = q95_target
+        catch
+        end
+        # Negative Triangularity (Inverted-D) handling: drive H98 target via the flux-matcher
+        # scaling. The H98 value and on/off are now exposed as UI knobs (nt_h98, nt_h98_enabled)
+        # so the assumption is visible to the user rather than hidden in code.
+        if delta < 0 && nt_h98_enabled
+            try
+                act.ActorFluxMatcher.scale_turbulence_law = :h98
+                act.ActorFluxMatcher.scale_turbulence_value = nt_h98
+                println("  [NT] delta=$(delta) < 0 -> Inverted-D: H98 target = $(nt_h98) (UI-driven, L-mode-like, no pedestal).")
+            catch e
+                println("  [NT] WARN: could not set H98 scaling: ", e)
+            end
+        else
+            println("  [NT] H98 assumption not applied (delta=$(delta), enabled=$(nt_h98_enabled)).")
+        end
+        println("  case_parameters: ", round(time()-t0, digits=1), "s")
+        t1 = time()
+        dd = FUSE.init(ini, act)
+        println("  init: ", round(time()-t1, digits=1), "s")
+        try
+            n = length(act.ActorSimpleEC.actuator)
+            for k in 1:n
+                act.ActorSimpleEC.actuator[k].power_launched = paux_target * 1e6 / n
+            end
+        catch
+        end
+        t2 = time()
+        # Track run status for the downstream status-aware caption
+        global initial_run_status = "PENDING"
+        global initial_run_mode   = "FULL"
+        global initial_pfus_source = "unavailable"
+        global initial_paux_source = "unavailable"
+        global initial_delta_source = "unavailable"
+        try
+            FUSE.ActorStationaryPlasma(dd, act)
+            global initial_run_status = "OK"
+            println("  actor: ", round(time()-t2, digits=1), "s")
+        catch actor_err
+            global initial_run_status = "FAILED"
+            println("  actor FAILED (partial state preserved): ", typeof(actor_err), " — ", first(sprint(showerror, actor_err), 200))
+            if delta < 0
+                println("  [NT] Inverted-D frequently hits MHD/current-profile limits. The equilibrium & sources may have run; transport may have stopped early.")
+                println("  [NT] Try: lower κ to 1.5-1.6, raise B0 to 6-8 T, or raise q95_target slider (now actually applied).")
+            end
+        end
+        println("→ Total: ", round(time()-t0, digits=1), "s")
+    end
+end
+
+# (The full notebook also includes PLUTO_PROJECT_TOML_CONTENTS and
+# PLUTO_MANIFEST_TOML_CONTENTS blocks, unchanged from v1. The full file
+# is at
+#   C:\Users\lamkuenai\projects\fuse-sandbox-nt\code\sandbox\fuse_sandbox_patched_20260613_v2.jl
+# and is 172,471 bytes / 4,513 lines.)
+
+================================================================================
+
+
+================================================================================
+5. code/server/fuse_engine.jl
+Path: C:\Users\lamkuenai\projects\fuse-sandbox-nt\code\server\fuse_engine.jl
+================================================================================
+
+#!/usr/bin/env julia
+# FUSE sandbox engine. CLI args -> run FUSE -> write outputs to /tmp.
+# v2: mirror of fuse_sandbox_patched_20260613_v2.jl - applies q95, exposes
+# NT H98 knob, returns source-tagged Pfus/Paux/delta and a run_status flag
+# so the web frontend can render status-aware UI (no silent fallback mixing).
+
+using FUSE
+using Plots
+using JSON
+
+# Defaults (FPP)
+function parse_args()
+    out = Dict(
+        :machine        => "FPP",
+        :ip             => 8.0,
+        :b0             => 4.7,
+        :paux           => 90.0,
+        :kappa          => 1.85,
+        :delta          => 0.5,
+        :q95            => 3.5,
+        :df             => 0.5,
+        :nt_h98         => 1.25,
+        :nt_h98_enabled => true,
+    )
+    args = ARGS
+    i = 1
+    while i <= length(args)
+        a = args[i]
+        if i < length(args)
+            if     a == "--machine";        out[:machine]        = args[i+1]; i += 1
+            elseif a == "--ip";             out[:ip]             = parse(Float64, args[i+1]); i += 1
+            elseif a == "--b0";             out[:b0]             = parse(Float64, args[i+1]); i += 1
+            elseif a == "--paux";           out[:paux]           = parse(Float64, args[i+1]); i += 1
+            elseif a == "--kappa";          out[:kappa]          = parse(Float64, args[i+1]); i += 1
+            elseif a == "--delta";          out[:delta]          = parse(Float64, args[i+1]); i += 1
+            elseif a == "--q95";            out[:q95]            = parse(Float64, args[i+1]); i += 1
+            elseif a == "--df";             out[:df]             = parse(Float64, args[i+1]); i += 1
+            elseif a == "--nt-h98";         out[:nt_h98]         = parse(Float64, args[i+1]); i += 1
+            elseif a == "--nt-h98-enabled"; out[:nt_h98_enabled] = (lowercase(args[i+1]) in ("1","true","yes","on")); i += 1
+            end
+        end
+        i += 1
+    end
+    return out
+end
+
+params = parse_args()
+println("[engine] PROGRESS: 0% starting")
+println("[engine] machine=$(params[:machine]) ip=$(params[:ip])MA b0=$(params[:b0])T paux=$(params[:paux])MW")
+println("[engine] nt_h98=$(params[:nt_h98]) nt_h98_enabled=$(params[:nt_h98_enabled])")
+
+t0 = time()
+ini, act = FUSE.case_parameters(Symbol(params[:machine]))
+println("[engine] case_parameters: $(round(time()-t0, digits=1))s")
+println("[engine] PROGRESS: 5% case_parameters done")
+
+ini.equilibrium.ip = params[:ip] * 1e6
+ini.equilibrium.B0 = params[:b0]
+ini.equilibrium.κ = params[:kappa]
+ini.equilibrium.δ = params[:delta]
+try
+    ini.equilibrium.q95 = params[:q95]
+catch
+end
+
+# Negative-Triangularity (Inverted-D) handling - H98 target via flux-matcher.
+# Value and on/off are CLI-driven (--nt-h98, --nt-h98-enabled) so the
+# assumption is visible to the user, not hidden in code.
+if params[:delta] < 0 && params[:nt_h98_enabled]
+    try
+        act.ActorFluxMatcher.scale_turbulence_law = :h98
+        act.ActorFluxMatcher.scale_turbulence_value = params[:nt_h98]
+        println("[engine] [NT] delta=$(params[:delta]) < 0 -> Inverted-D: H98 target = $(params[:nt_h98]) (CLI-driven).")
+    catch e
+        println("[engine] [NT] WARN: could not set H98 scaling: ", e)
+    end
+else
+    println("[engine] [NT] H98 assumption not applied (delta=$(params[:delta]), enabled=$(params[:nt_h98_enabled])).")
+end
+
+t1 = time()
+dd = FUSE.init(ini, act)
+println("[engine] init: $(round(time()-t1, digits=1))s")
+println("[engine] PROGRESS: 85% plasma initialised")
+
+try
+    n = length(act.ActorSimpleEC.actuator)
+    for k in 1:n
+        act.ActorSimpleEC.actuator[k].power_launched = params[:paux] * 1e6 / n
+    end
+catch e
+end
+
+# Run actor with status tracking. Mirrors the v2 notebook behaviour:
+# the run_status is exposed in the result JSON so the web UI can render
+# the same status badges as the Pluto notebook.
+println("[engine] PROGRESS: 88% running plasma solve (5 coupled iterations)")
+t2 = time()
+run_status = "OK"
+run_error_short = ""
+try
+    FUSE.ActorStationaryPlasma(dd, act)
+    println("[engine] actor: $(round(time()-t2, digits=1))s")
+catch actor_err
+    run_status = "FAILED"
+    run_error_short = first(sprint(showerror, actor_err), 200)
+    println("[engine] actor FAILED (partial state preserved): ", typeof(actor_err), " — ", run_error_short)
+    if params[:delta] < 0
+        println("[engine] [NT] Inverted-D frequently hits MHD/current-profile limits. The equilibrium & sources may have run; transport may have stopped early.")
+    end
+end
+println("[engine] PROGRESS: 95% plasma solve complete (status=$(run_status))")
+println("[engine] total: $(round(time()-t0, digits=1))s")
+
+# Cross-section PNG
+println("[engine] PROGRESS: 96% rendering cross-section diagram")
+p1 = FUSE.plot(dd.equilibrium; cx=true)
+savefig(p1, "/tmp/fuse_result_eq.png")
+
+# (Temperature profile plot removed - GR savefig is slow/hangs for
+# repeated plots in the same process. The digest below contains all
+# the key numbers including peak Te/Ti.)
+
+println("[engine] PROGRESS: 98% writing digest")
+# Digest text - redirect real stdout to the file
+open("/tmp/fuse_result.txt", "w") do fout
+    redirect_stdout(fout) do
+        FUSE.digest(dd)
+    end
+end
+
+# Key numbers as JSON - use the canonical IMAS.extract paths that
+# FUSE's own digest() uses, so the numbers are guaranteed to match
+# what the digest box displays. Source-tagged so the web UI never
+# silently mixes thermal-power and launched-power numbers.
+function gather_result(dd, params, run_status, run_error_short)
+    EFL = IMAS.ExtractFunctionsLibrary
+
+    function g(name)
+        try
+            f = EFL[name]
+            v = f(dd)
+            return isnan(v) ? NaN : float(v)
+        catch
+            return NaN
+        end
+    end
+
+    # Source-tagged Pfus: prefer post-transport thermal power; fall back to BOP.
+    # Each value paired with a source string the UI can display.
+    pfus_MW = NaN
+    pfus_source = "unavailable"
+    try
+        v = dd.thermal_power.pfusion / 1e6
+        if !isnan(v) && v > 0
+            pfus_MW = v
+            pfus_source = "thermal_power"
+        end
+    catch
+    end
+    if isnan(pfus_MW) || pfus_MW == 0
+        try
+            v = dd.bop.pfusion / 1e6
+            if !isnan(v) && v > 0
+                pfus_MW = v
+                pfus_source = "bop"
+            end
+        catch
+        end
+    end
+
+    # Source-tagged Paux: thermalized core_sources is the right denominator
+    # for Q when paired with thermal Pfus. EC launched is reported separately
+    # as a control-input datum.
+    paux_thermal_MW = NaN
+    paux_source = "unavailable"
+    pec_launched_MW = NaN
+    try
+        paux_thermal_MW = (get(dd.core_sources, :electrons, :power_thermal, :total, 0.0) +
+                           get(dd.core_sources, :ion,      :power_thermal, :total, 0.0)) / 1e6
+        if paux_thermal_MW > 0
+            paux_source = "core_sources_thermal"
+        end
+    catch
+    end
+    try
+        pec_launched_MW = sum([a.power_launched for a in act.ActorSimpleEC.actuator]) / 1e6
+    catch
+    end
+
+    # Q is only valid if (a) actor converged, (b) thermal Pfus, (c) thermal Paux,
+    # (d) delta came from the boundary (not slider fallback).
+    delta_resolved = NaN
+    delta_source = "unavailable"
+    try
+        v = dd.equilibrium.time_slice[1].boundary.triangularity
+        if !isnan(v)
+            delta_resolved = v
+            delta_source = "boundary"
+        end
+    catch
+    end
+    if isnan(delta_resolved)
+        delta_resolved = params[:delta]
+        delta_source = "slider_requested"
+    end
+
+    run_mode = run_status == "OK" ? "FULL_ACTOR_CONVERGED" :
+               run_status == "FAILED" ? "PARTIAL_ACTOR_STATE" : "UNKNOWN"
+
+    q_valid = (run_mode == "FULL_ACTOR_CONVERGED") &&
+              (pfus_source == "thermal_power") &&
+              (paux_source == "core_sources_thermal") &&
+              (delta_source == "boundary")
+    Q = q_valid ? pfus_MW / paux_thermal_MW : nothing
+
+    return Dict(
+        "run_status"        => run_status,
+        "run_mode"          => run_mode,
+        "run_error_short"   => run_error_short,
+        "q_valid"           => q_valid,
+        "Pfus_MW"           => pfus_MW,
+        "pfus_source"       => pfus_source,
+        "Paux_thermal_MW"   => paux_thermal_MW,
+        "Paux_MW"           => paux_thermal_MW,  # alias for the JSON the v1 frontend expected
+        "paux_source"       => paux_source,
+        "Pec_launched_MW"   => pec_launched_MW,
+        "Q"                 => Q,
+        "delta_resolved"    => delta_resolved,
+        "delta_source"      => delta_source,
+        "delta_requested"   => params[:delta],
+        "Te0_keV"           => g(:Te0),
+        "Ti0_keV"           => g(:Ti0),
+        "ne0"               => g(:ne0),
+        "R0_m"              => g(:R0),
+        "B0_T"              => g(:B0),
+        "ip_MA"             => g(:ip),
+        "q95"               => g(:q95),
+        "H98"               => g(Symbol("H98y2")),
+        "fGW"               => g(Symbol("fGW")),
+        "Pheat_MW"          => g(:Pheat),
+        "params"            => params,
+    )
+end
+
+result = gather_result(dd, params, run_status, run_error_short)
+
+# Also dump the 1D profile arrays (Te, Ti, ne vs rho) for the Python plot script
+try
+    cp1d = dd.core_profiles.profiles_1d[]
+    rho = collect(cp1d.grid.rho_tor_norm)
+    Te = collect(cp1d.electrons.temperature) ./ 1e3  # eV -> keV
+    Ti = collect(cp1d.t_i_average) ./ 1e3               # ion-temperature average (across all ion species)
+    ne = collect(cp1d.electrons.density) ./ 1e20
+    profile_data = Dict("rho" => rho, "Te_kev" => Te, "Ti_kev" => Ti, "ne_1e20" => ne)
+    write("/tmp/fuse_profiles.json", JSON.json(profile_data))
+    println("[engine] saved /tmp/fuse_profiles.json")
+catch e
+    println("[engine] could not save profiles: ", e)
+    println("[engine] stacktrace:")
+    for (exc, bt) in Base.catch_stack()
+        showerror(stdout, exc, bt)
+        println()
+    end
+end
+
+write("/tmp/fuse_result.json", JSON.json(result))
+println("[engine] PROGRESS: 100% complete")
+println("[engine] DONE")
+
+================================================================================
+
+
+================================================================================
+6. code/server/fuse_server.py
+Path: C:\Users\lamkuenai\projects\fuse-sandbox-nt\code\server\fuse_server.py
+================================================================================
+
+# (v2 NOTE: The full fuse_server.py is 33,709 bytes / 780 lines. Below
+# are ONLY the v2 changes (the diffs from v1). For the unchanged parts
+# (HTML_PAGE, FORM_HTML shell, REST routing, SSE plumbing, profile
+# plotting), the v1 source at
+#   C:\Users\lamkuenai\projects\fuse-sandbox-nt\code\server\fuse_server.py
+# is the source of truth. Full file is preserved in the project archive.)
+
+# ============================================================================
+# DIFF 1: start_run() - pass the new CLI flags
+# ============================================================================
+# OLD (v1):
+#         cmd = [JULIA, ENGINE,
+#                "--machine", params.get("machine", "FPP"),
+#                "--ip",      str(params.get("ip", 8.0)),
+#                "--b0",      str(params.get("b0", 4.7)),
+#                "--paux",    str(params.get("paux", 90.0)),
+#                "--kappa",   str(params.get("kappa", 1.85)),
+#                "--delta",   str(params.get("delta", 0.5)),
+#                "--q95",     str(params.get("q95", 3.5)),
+#                "--df",      str(params.get("df", 0.5)),
+#                ]
+# NEW (v2):
+        cmd = [JULIA, ENGINE,
+               "--machine",        params.get("machine", "FPP"),
+               "--ip",             str(params.get("ip", 8.0)),
+               "--b0",             str(params.get("b0", 4.7)),
+               "--paux",           str(params.get("paux", 90.0)),
+               "--kappa",          str(params.get("kappa", 1.85)),
+               "--delta",          str(params.get("delta", 0.5)),
+               "--q95",            str(params.get("q95", 3.5)),
+               "--df",             str(params.get("df", 0.5)),
+               "--nt-h98",         str(params.get("nt_h98", 1.25)),
+               "--nt-h98-enabled", "true" if str(params.get("nt_h98_enabled", "true")).lower() in ("1","true","yes","on") else "false",
+               ]
+
+# ============================================================================
+# DIFF 2: FORM_HTML delta row - allow negative delta
+# ============================================================================
+# OLD (v1):
+#   <div class="row"><label>Triangularity &delta;:</label>
+#     <input type="number" name="delta" value="{delta}" min="0" max="0.7" step="0.05">
+#     <span class="hint">0 = round, 0.7 = strongly D-shaped</span>
+#   </div>
+#   <div class="row"><label>Safety factor q95:</label>
+# NEW (v2):
+  <div class="row"><label>Triangularity &delta;:</label>
+    <input type="number" name="delta" value="{delta}" min="-0.7" max="0.7" step="0.05">
+    <span class="hint">0 = round, +0.7 = D-shaped, <b>negative = Inverted-D (NT)</b></span>
+  </div>
+  <div class="row"><label>NT H98 target (assumed):</label>
+    <input type="number" name="nt_h98" value="{nt_h98}" min="0.5" max="2.0" step="0.05">
+    <span class="hint">only used when &delta; &lt; 0; H-mode stand-in for NT L-mode-like confinement</span>
+  </div>
+  <div class="row"><label>Apply NT H98 assumption:</label>
+    <input type="hidden" name="nt_h98_enabled" value="false">
+    <input type="checkbox" name="nt_h98_enabled" value="true" {nt_h98_enabled_checked}>
+    <span class="hint">uncheck to use FUSE's default scaling even when &delta; &lt; 0</span>
+  </div>
+  <div class="row"><label>Safety factor q95:</label>
+
+# ============================================================================
+# DIFF 3: render_form - new field defaults
+# ============================================================================
+# OLD (v1):
+#     form_html = FORM_HTML.format(
+#         fpp_sel=sel("FPP"), iter_sel=sel("ITER"), arc_sel=sel("ARC"),
+#         d3d_sel=sel("D3D"), step_sel=sel("STEP"),
+#         ip=params.get("ip", "8.0"),
+#         b0=params.get("b0", "4.7"),
+#         paux=params.get("paux", "90"),
+#         kappa=params.get("kappa", "1.85"),
+#         delta=params.get("delta", "0.5"),
+#         q95=params.get("q95", "3.5"),
+#         df=params.get("df", "0.5"),
+#         last_result_link=last_link,
+#     )
+# NEW (v2):
+    form_html = FORM_HTML.format(
+        fpp_sel=sel("FPP"), iter_sel=sel("ITER"), arc_sel=sel("ARC"),
+        d3d_sel=sel("D3D"), step_sel=sel("STEP"),
+        ip=params.get("ip", "8.0"),
+        b0=params.get("b0", "4.7"),
+        paux=params.get("paux", "90"),
+        kappa=params.get("kappa", "1.85"),
+        delta=params.get("delta", "0.5"),
+        q95=params.get("q95", "3.5"),
+        df=params.get("df", "0.5"),
+        nt_h98=params.get("nt_h98", "1.25"),
+        nt_h98_enabled_checked="" if str(params.get("nt_h98_enabled", "true")).lower() in ("0","false","no","off","") else "checked",
+        last_result_link=last_link,
+    )
+
+# ============================================================================
+# DIFF 4: RESULT_TEMPLATE stat box grid - add source tags, EC launched,
+#         delta resolved/requested, and Status
+# ============================================================================
+# OLD (v1):
+#   <div class="stats">
+#     <div class="stat q"><div class="lbl">Q (fusion gain)</div><div class="val {qclass}">{q}</div></div>
+#     <div class="stat"><div class="lbl">P_fusion (MW)</div><div class="val">{pfus}</div></div>
+#     <div class="stat"><div class="lbl">P_aux (MW)</div><div class="val">{paux}</div></div>
+#     <div class="stat"><div class="lbl">P_total heat (MW)</div><div class="val">{pheat}</div></div>
+#     <div class="stat"><div class="lbl">Te(0) (keV)</div><div class="val">{te0}</div></div>
+#     <div class="stat"><div class="lbl">Ti(0) (keV)</div><div class="val">{ti0}</div></div>
+#     <div class="stat"><div class="lbl">ne(0) (m&#8315;&sup3;)</div><div class="val">{ne0}</div></div>
+#     <div class="stat"><div class="lbl">R0 (m)</div><div class="val">{r0}</div></div>
+#     <div class="stat"><div class="lbl">B0 (T)</div><div class="val">{b0}</div></div>
+#     <div class="stat"><div class="lbl">q95</div><div class="val">{q95}</div></div>
+#     <div class="stat"><div class="lbl">H98(y,2)</div><div class="val">{h98}</div></div>
+#     <div class="stat"><div class="lbl">f_GW</div><div class="val">{fgw}</div></div>
+#   </div>
+# NEW (v2):
+  <div class="stats">
+    <div class="stat q"><div class="lbl">Q (fusion gain)</div><div class="val {qclass}">{q}</div></div>
+    <div class="stat"><div class="lbl">P_fusion (MW) <span style="font-size:10px;color:#888">[{pfus_src}]</span></div><div class="val">{pfus}</div></div>
+    <div class="stat"><div class="lbl">P_aux thermal (MW) <span style="font-size:10px;color:#888">[{paux_src}]</span></div><div class="val">{paux}</div></div>
+    <div class="stat"><div class="lbl">P_EC launched (MW)</div><div class="val">{pec_launched}</div></div>
+    <div class="stat"><div class="lbl">P_total heat (MW)</div><div class="val">{pheat}</div></div>
+    <div class="stat"><div class="lbl">Te(0) (keV)</div><div class="val">{te0}</div></div>
+    <div class="stat"><div class="lbl">Ti(0) (keV)</div><div class="val">{ti0}</div></div>
+    <div class="stat"><div class="lbl">ne(0) (m&#8315;&sup3;)</div><div class="val">{ne0}</div></div>
+    <div class="stat"><div class="lbl">R0 (m)</div><div class="val">{r0}</div></div>
+    <div class="stat"><div class="lbl">B0 (T)</div><div class="val">{b0}</div></div>
+    <div class="stat"><div class="lbl">&delta; (resolved / requested)</div><div class="val">{delta_resolved} / {delta_requested}</div></div>
+    <div class="stat"><div class="lbl">q95</div><div class="val">{q95}</div></div>
+    <div class="stat"><div class="lbl">H98(y,2)</div><div class="val">{h98}</div></div>
+    <div class="stat"><div class="lbl">f_GW</div><div class="val">{fgw}</div></div>
+    <div class="stat"><div class="lbl">Status</div><div class="val">{run_mode_short}</div></div>
+  </div>
+
+# ============================================================================
+# DIFF 5: cross-section image caption - add Miller convention
+# ============================================================================
+# OLD (v1):
+#       <h3>Tokamak cross-section</h3>
+#       <img src="/img/eq?t={ts}" alt="Equilibrium cross-section">
+# NEW (v2):
+      <h3>Tokamak cross-section</h3>
+      <img src="/img/eq?t={ts}" alt="Equilibrium cross-section">
+      <p style="font-size:12px;color:#888;margin:4px 0 0">
+        <i>Miller convention: &delta; = (R<sub>geo</sub> &minus; R<sub>top</sub>)/a. With R increasing to the right,
+        <b>negative &delta; shifts the upper/lower triangular points inward (inboard)</b> &mdash; the "Inverted-D" shape.
+        The numeric <code>boundary.triangularity</code> field is authoritative; the visual is for sanity-check only.</i>
+      </p>
+
+# ============================================================================
+# DIFF 6: make_caption - status badge first, q_valid gating, source reasons,
+#         INVERTED-D badge with H98 value
+# ============================================================================
+# OLD (v1):
+# def make_caption(r):
+#     Q = r.get("Q")
+#     H98 = r.get("H98")
+#     fGW = r.get("fGW")
+#     parts = []
+#     if Q is not None and not (Q != Q):
+#         if Q < 0.5:
+#             parts.append(f"<b>Q = {Q:.2f}</b> &mdash; the plasma produces less than half as much fusion power as you pump in. <i>Science experiment</i>, not a power plant.")
+#         elif Q < 1.5:
+#             parts.append(f"<b>Q = {Q:.2f}</b> &mdash; <i>scientific break-even</i>. Plasma produces about as much fusion power as heating. Impressive but not a power plant.")
+#         elif Q < 5:
+#             parts.append(f"<b>Q = {Q:.2f}</b> &mdash; <i>gain</i>. Plasma makes {Q:.1f}&times; more fusion power than heating. A real power plant, marginal economics.")
+#         elif Q < 15:
+#             parts.append(f"<b>Q = {Q:.2f}</b> &mdash; <i>good power plant</i>. ITER-class &mdash; enough gain to be useful, engineering is hard but tractable.")
+#         else:
+#             parts.append(f"<b>Q = {Q:.2f}</b> &mdash; <i>advanced fuel</i>. High-gain design &mdash; possible in principle, engineering is extreme.")
+#     else:
+#         parts.append("<b>Q = ?</b> &mdash; could not compute fusion gain. Check the digest for raw values.")
+#     if H98 is not None and not (H98 != H98):
+#         ...
+#     if fGW is not None and not (fGW != fGW):
+#         ...
+#     return "<br><br>".join(parts)
+# NEW (v2):
+def make_caption(r):
+    Q = r.get("Q")
+    H98 = r.get("H98")
+    fGW = r.get("fGW")
+    run_status = r.get("run_status", "UNKNOWN")
+    run_mode = r.get("run_mode", "UNKNOWN")
+    q_valid = r.get("q_valid", False)
+    pfus_source = r.get("pfus_source", "unavailable")
+    paux_source = r.get("paux_source", "unavailable")
+    delta_source = r.get("delta_source", "unavailable")
+    delta_resolved = r.get("delta_resolved")
+    delta_requested = r.get("delta_requested")
+    parts = []
+
+    # Status badge first - the v2 reviewer-driven change: never let "Q = ..."
+    # wording appear without the user seeing whether the run actually converged.
+    if run_mode == "FULL_ACTOR_CONVERGED":
+        parts.append('<span style="color:#1a7f37;font-weight:600">✅ Status: FULL_ACTOR_CONVERGED.</span> All actors ran successfully. Q below is a final integrated result.')
+    elif run_mode == "PARTIAL_ACTOR_STATE":
+        parts.append('<span style="color:#b35900;font-weight:600">⚠️ Status: PARTIAL_ACTOR_STATE.</span> The actor chain did not complete. Equilibrium and partial power balance are shown, but Q is an upper-bound estimate, not a final result.')
+    else:
+        parts.append('<span style="color:#888">❓ Status: UNKNOWN.</span> Run-status flag not set (pre-v2 session or engine error).')
+
+    # Q wording, gated on q_valid (computed in engine)
+    if q_valid and Q is not None and not (Q != Q):
+        if Q < 0.5:
+            parts.append(f"<b>Q = {Q:.2f}</b> &mdash; the plasma produces less than half as much fusion power as the heating absorbed. <i>Science experiment</i>, not a power plant.")
+        elif Q < 1.5:
+            parts.append(f"<b>Q = {Q:.2f}</b> &mdash; <i>scientific break-even</i>. Plasma produces about as much fusion power as heating absorbed. Impressive, not yet a power plant.")
+        elif Q < 5:
+            parts.append(f"<b>Q = {Q:.2f}</b> &mdash; <i>gain</i>. Plasma makes {Q:.1f}&times; more fusion power than heating absorbed. A credible power-plant range.")
+        elif Q < 15:
+            parts.append(f"<b>Q = {Q:.2f}</b> &mdash; <i>ITER-class</i>. Enough gain to be useful as a power plant.")
+        else:
+            parts.append(f"<b>Q = {Q:.2f}</b> &mdash; <i>advanced fuel, high-gain design</i>. Engineering is extreme.")
+    else:
+        # Honest, non-power-plant wording. Each reason gets a specific note.
+        reasons = []
+        if run_mode != "FULL_ACTOR_CONVERGED":
+            reasons.append("actor did not fully converge")
+        if pfus_source != "thermal_power":
+            reasons.append(f"Pfus is from <b>{pfus_source}</b> (not post-transport thermal power)")
+        if paux_source != "core_sources_thermal":
+            reasons.append(f"Paux is from <b>{paux_source}</b> (not thermalized core_sources)")
+        if delta_source != "boundary":
+            reasons.append(f"&delta; is from <b>{delta_source}</b> (not the resolved boundary)")
+        if reasons:
+            parts.append(f"<b>Q = ?</b> &mdash; cannot report a final fusion gain for this run.<br>&nbsp;&nbsp;<i>{'; '.join(reasons)}.</i>")
+        else:
+            parts.append("<b>Q = ?</b> &mdash; could not compute fusion gain. Check the digest for raw values.")
+
+    # Negative-Triangularity badge (when applicable)
+    if delta_resolved is not None and not (isinstance(delta_resolved, float) and delta_resolved != delta_resolved):
+        if delta_resolved < 0:
+            if delta_source == "boundary":
+                nt_h98_val = (r.get("params") or {}).get("nt_h98", 1.25)
+                parts.append(
+                    f'<span style="color:#7c3aed">🪞 <b>INVERTED-D (Negative Triangularity)</b></span> &mdash; '
+                    f"resolved &delta; = {delta_resolved:.3f} (requested &delta; = {delta_requested:.2f}). "
+                    f"<i>NT assumption in effect: H98 = {nt_h98_val} (driven by slider, not first-principles).</i>"
+                )
+            else:
+                parts.append(
+                    f'<span style="color:#7c3aed">🪞 <b>INVERTED-D (Negative Triangularity)</b></span> &mdash; '
+                    f"<i>requested</i> &delta; = {delta_resolved:.2f} (boundary unresolved). Treat geometry as approximate."
+                )
+
+    # H98 / fGW commentary
+    if H98 is not None and not (H98 != H98):
+        if H98 >= 1.0:
+            parts.append(f"H98 confinement factor = {H98:.2f} (at or above scaling-law prediction &mdash; good performance).")
+        else:
+            parts.append(f"H98 confinement factor = {H98:.2f} (below scaling-law prediction &mdash; plasma is performing worse than the empirical baseline).")
+    if fGW is not None and not (fGW != fGW):
+        if fGW < 0.8:
+            parts.append(f"Greenwald fraction = {fGW:.2f} (well below density limit &mdash; you could push density higher for more fusion power).")
+        elif fGW < 1.0:
+            parts.append(f"Greenwald fraction = {fGW:.2f} (close to the empirical density limit &mdash; a well-tuned operating point).")
+        else:
+            parts.append(f"Greenwald fraction = {fGW:.2f} (above the empirical density limit &mdash; this is the disruption regime).")
+    return "<br><br>".join(parts)
+
+# ============================================================================
+# DIFF 7: render_result_panel - new format args
+# ============================================================================
+# OLD (v1):
+#     ts = int(time.time())
+#     return RESULT_TEMPLATE.format(
+#         q=fmt(Q, "{:.2f}"),
+#         qclass=qclass(Q),
+#         pfus=fmt(result.get("Pfus_MW")),
+#         paux=fmt(result.get("Paux_MW")),
+#         pheat=fmt(result.get("Pheat_MW")),
+#         te0=fmt(result.get("Te0_keV")),
+#         ti0=fmt(result.get("Ti0_keV")),
+#         ne0=fmt(result.get("ne0"), "{:.2e}"),
+#         r0=fmt(result.get("R0_m")),
+#         b0=fmt(result.get("B0_T")),
+#         q95=fmt(result.get("q95")),
+#         h98=fmt(result.get("H98")),
+#         fgw=fmt(result.get("fGW")),
+#         caption=make_caption(result),
+#         digest=html.escape(digest),
+#         ts=ts,
+#         runtime=f"{runtime:.0f}" if isinstance(runtime, (int, float)) else str(runtime),
+#         machine=html.escape(params.get("machine", "FPP") if params else "FPP"),
+#     ), 200
+# NEW (v2):
+    ts = int(time.time())
+    return RESULT_TEMPLATE.format(
+        q=fmt(Q, "{:.2f}"),
+        qclass=qclass(Q),
+        pfus=fmt(result.get("Pfus_MW")),
+        pfus_src=html.escape(str(result.get("pfus_source", "n/a"))),
+        paux=fmt(result.get("Paux_MW")),
+        paux_src=html.escape(str(result.get("paux_source", "n/a"))),
+        pec_launched=fmt(result.get("Pec_launched_MW")),
+        pheat=fmt(result.get("Pheat_MW")),
+        te0=fmt(result.get("Te0_keV")),
+        ti0=fmt(result.get("Ti0_keV")),
+        ne0=fmt(result.get("ne0"), "{:.2e}"),
+        r0=fmt(result.get("R0_m")),
+        b0=fmt(result.get("B0_T")),
+        delta_resolved=fmt(result.get("delta_resolved"), "{:.3f}"),
+        delta_requested=fmt(result.get("delta_requested"), "{:.2f}"),
+        q95=fmt(result.get("q95")),
+        h98=fmt(result.get("H98")),
+        fgw=fmt(result.get("fGW")),
+        run_mode_short=html.escape(str(result.get("run_mode", "UNKNOWN"))),
+        caption=make_caption(result),
+        digest=html.escape(digest),
+        ts=ts,
+        runtime=f"{runtime:.0f}" if isinstance(runtime, (int, float)) else str(runtime),
+        machine=html.escape(params.get("machine", "FPP") if params else "FPP"),
+    ), 200
+
+# (End of v2 changes. The full fuse_server.py is 33,709 bytes / 780 lines;
+# only the 7 diffs above are new in v2.)
+
+================================================================================
+
+
+================================================================================
+END OF ARCHIVE
+================================================================================

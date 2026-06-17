@@ -1,0 +1,68 @@
+GEOMETRY                               EQUILIBRIUM                            TEMPERATURES                           
+───────────────────────────────────    ───────────────────────────────────    ───────────────────────────────────    
+R0 → 4.9 [m]                           B0 → 7 [T]                             Te0 → 25.5 [keV]                       
+a → 1.37 [m]                           ip → 6.07 [MA]                         Ti0 → 21.7 [keV]                       
+1/ϵ → 3.57                             q95 → 6.36                             <Te> → 10.5 [keV]                      
+κ → 1.85                               <Bpol> → 0.596 [T]                     <Ti> → 9.24 [keV]                      
+δ → 0.501                              βpol_MHD → 2.39                        Te0/<Te> → 2.44                        
+ζ → -0.0127                            βtor_MHD → 0.0166                      Ti0/<Ti> → 2.35                        
+Volume → 323 [m³]                      βn_MHD → 2.65                                                                 
+Surface → 385 [m²]                                                                                                   
+                                                                                                                     
+DENSITIES                              PRESSURES                              TRANSPORT                              
+───────────────────────────────────    ───────────────────────────────────    ───────────────────────────────────    
+ne0 → 1.03e+20 [m⁻³]                   P0 → 0.971 [MPa]                       τe → 1.8 [s]                           
+ne_ped → 7.34e+19 [m⁻³]                <P> → 0.335 [MPa]                      τe_exp → 1.29 [s]                      
+ne_line → 9.13e+19 [m⁻³]               P0/<P> → 2.9                           H98y2 → 1.81                           
+<ne> → 8.47e+19 [m⁻³]                  βn → 2.72                              H98y2_exp → 1.63                       
+ne0/<ne> → 1.21                        βn_th → 2.37                           Hds03 → 1.34                           
+fGW → 0.89                                                                    Hds03_exp → 1.16                       
+zeff_ped → 1.5                                                                τα_thermalization → 1.07 [s]           
+<zeff> → 1.5                                                                  τα_slowing_down → 1.39 [s]             
+impurities → DT Kr83 He4                                                                                             
+                                                                                                                     
+SOURCES                                EXHAUST                                CURRENTS                               
+───────────────────────────────────    ───────────────────────────────────    ───────────────────────────────────    
+Pec → 51.9 [MW]                        Psol → 77.3 [MW]                       ip_bs_aux_ohm → 5.98 [MA]              
+rho0_ec → 0.17 [MW]                    PLH → 70.6 [MW]                        ip_ni → 5.83 [MA]                      
+Pnbi → NaN [MW]                        Bpol_omp → 0.968 [T]                   ip_bs → 4.05 [MA]                      
+Enbi1 → NaN [MeV]                      λq → 1.07 [mm]                         ip_aux → 1.79 [MA]                     
+Pic → NaN [MW]                         qpol → 1.83e+03 [MW/m²]                ip_ohm → 0.15 [MA]                     
+Plh → NaN [MW]                         qpar → 1.05e+04 [MW/m²]                ejima → 0.4                            
+Paux_tot → 51.9 [MW]                   P/R0 → 15.8 [MW/m]                     flattop → NaN [Hours]                  
+Pα → 54.1 [MW]                         PB/R0 → 110 [MW T/m]                                                          
+Pohm → 0.00454 [MW]                    PBp/R0 → 9.4 [MW T/m]                                                         
+Pheat → 106 [MW]                       PBϵ/R0q95 → 4.86 [MW T/m]                                                     
+Prad_tot → -30.9 [MW]                  neutrons_peak → NaN [MW/m²]                                                   
+                                                                                                                     
+BOP                                    BUILD                                  COSTING                                
+───────────────────────────────────    ───────────────────────────────────    ───────────────────────────────────    
+Pfusion → 271 [MW]                     PF_material → nb3sn                    capital_cost → NaN [$B]                
+Qfusion → 5.21                         TF_material → rebco                    levelized_CoE → NaN [$/kWh]            
+thermal_cycle_type → rankine           OH_material → rebco                    TF_of_total → NaN [%]                  
+thermal_efficiency_plant → NaN [%]     TF_max_b → NaN [T]                     BOP_of_total → NaN [%]                 
+thermal_efficiency_cycle → NaN [%]     OH_max_b → NaN [T]                     blanket_of_total → NaN [%]             
+power_electric_generated → NaN [MW]    TF_j_margin → NaN                      cryostat_of_total → NaN [%]            
+Pelectric_net → NaN [MW]               OH_j_margin → NaN                                                             
+Qplant → NaN                           TF_stress_margin → NaN                                                        
+TBR → NaN                              OH_stress_margin → NaN                                                        
+                                                                                                                     
+@ time = 0.0 [s]
+​
+​
+​
+​
+​
+​
+​
+​
+​
+​
+​
+​
+​
+​
+​
+​
+​
+​

@@ -1,0 +1,128 @@
+=== Step 1+2+3 handoff — 2026-06-14 ===
+
+The user said "do all three":
+  1. Add Windows-side mirror write (kills WSL death data-loss)
+  2. Add Pfus = 5 x Palpha physics fallback (kills NaN path)
+  3. Run a clean PT vs NT comparison
+
+=== What was changed (Windows mirror) ===
+
+fuse_engine.jl:
+  - parse_args() default dict: added :output_dir => ""  (line 28)
+  - parse_args() arg parser: added `--output-dir <path>` (line 47)
+  - write_sentinel(): added a Windows-side mirror block (lines 105-127)
+    that copies /tmp artifacts (result.json, bnd_diag.json, log, PNG,
+    profiles, digest) to params[:output_dir] at every PROGRESS milestone.
+  - gather_result(): added a "5 x Palpha" fallback (lines 497-523) that
+    computes Pfus from the alpha power (D-T physics: 17.6 MeV total,
+    3.5 MeV to alpha = 20%, so Pfus = 5 x Palpha). Tagged as
+    pfus_source = "five_x_palpha" and sets pfus_valid_for_q = true.
+
+fuse_server.py:
+  - start_run(): builds a Windows-side output dir at
+    C:\Users\lamkuenai\projects\fuse-sandbox-nt\outputs\<run_name>\
+    where <run_name> = "<ts>_<machine>_b<B0>_i<Ip>_d<delta>_<flags>"
+    (e.g. 20260614_161234_FPP_b7.0_i6.0_dn0p40_lw = NT run with
+    lightweight flag at B0=7T, Ip=6MA, d=-0.40).
+    Converts to /mnt/c/.../... form for the engine and passes
+    --output-dir <wsl_path>.
+
+=== Backup files ===
+  fuse_engine_20260614_1630_mirror_palpha.jl
+  fuse_server_20260614_1630_mirror_palpha.py
+  (pre-edit versions of both files, for diff/revert)
+
+=== Comparison matrix script ===
+  run_pt_vs_nt.sh
+  Syncs both files to WSL /home/lamkuenai/, restarts the server, then
+  runs the PT (delta=+0.5) and NT (delta=-0.4) baseline at
+  B0=7T, Ip=6MA, kappa=1.85, paux=60MW. Saves to Windows-side via
+  the new --output-dir flag. Prints a side-by-side comparison.
+
+=== To run the matrix ===
+
+Option A (full script, paste into WSL terminal):
+  bash /mnt/c/Users/lamkuenai/projects/fuse-sandbox-nt/code/server/run_pt_vs_nt.sh
+
+Option B (manual, two calls):
+  # 1. Sync
+  cp /mnt/c/Users/lamkuenai/projects/fuse-sandbox-nt/code/server/fuse_engine.jl /home/lamkuenai/fuse_engine.jl
+  cp /mnt/c/Users/lamkuenai/projects/fuse-sandbox-nt/code/server/fuse_server.py /home/lamkuenai/fuse_server.py
+
+  # 2. Start the server (if not already running)
+  pkill -f fuse_server.py; sleep 1
+  nohup python3 /home/lamkuenai/fuse_server.py > /home/lamkuenai/server.log 2>&1 &
+
+  # 3. PT run (delta=+0.5)
+  OUT_PT="/mnt/c/Users/lamkuenai/projects/fuse-sandbox-nt/outputs/$(date +%Y%m%d_%H%M%S)_FPP_b7.0_i6.0_d0p50"
+  mkdir -p "$OUT_PT"
+  /home/lamkuenai/.juliaup/bin/julia /home/lamkuenai/fuse_engine.jl \
+    --machine FPP --ip 6.0 --b0 7.0 --paux 60.0 --kappa 1.85 \
+    --delta 0.5 --q95 3.5 --df 0.5 \
+    --nt-h98 1.25 --nt-h98-enabled true \
+    --output-dir "$OUT_PT" \
+    > /home/lamkuenai/run_pt.log 2>&1
+
+  # 4. NT run (delta=-0.4)
+  OUT_NT="/mnt/c/Users/lamkuenai/projects/fuse-sandbox-nt/outputs/$(date +%Y%m%d_%H%M%S)_FPP_b7.0_i6.0_dn0p40"
+  mkdir -p "$OUT_NT"
+  /home/lamkuenai/.juliaup/bin/julia /home/lamkuenai/fuse_engine.jl \
+    --machine FPP --ip 6.0 --b0 7.0 --paux 60.0 --kappa 1.85 \
+    --delta -0.4 --q95 3.5 --df 0.5 \
+    --nt-h98 1.25 --nt-h98-enabled true \
+    --output-dir "$OUT_NT" \
+    > /home/lamkuenai/run_nt.log 2>&1
+
+  # 5. Compare
+  python3 -c "
+import json, os, glob
+runs = sorted(glob.glob('/mnt/c/Users/lamkuenai/projects/fuse-sandbox-nt/outputs/*/fuse_result.json'), key=os.path.getmtime, reverse=True)[:2]
+for r in runs:
+    d = json.load(open(r))
+    print(f'{os.path.dirname(r)}:')
+    for k in ['run_status','run_mode','Pfus_MW','pfus_source','Paux_thermal_MW','Pec_launched_MW','Q','q_valid','delta_resolved','Te0_keV']:
+        print(f'  {k}: {d.get(k)}')
+"
+
+=== What to expect ===
+
+Each run takes ~10 min on the converged parameters. With the mirror flag
+on, the Windows-side output dir will populate progressively with:
+  fuse_engine.heartbeat  (updated every PROGRESS)
+  fuse_result.json      (full gather_result() at the early fail-safe)
+  fuse_bnd_diag.json    (boundary diagnostics at line 305)
+  fuse_result_eq.png    (cross-section image at line 251)
+  fuse_engine.log       (line-buffered stdout)
+  fuse_profiles.json    (Te/Ti/ne vs rho at line 550)
+  fuse_result.txt       (FUSE.digest() output at line 332, may be partial)
+
+Expected comparison (B0=7T, Ip=6MA, kappa=1.85, paux=60MW):
+- PT (delta=+0.5): should converge with Q > 5 (Tokamak Energy FPP gets
+  Q=6.6-9 at similar parameters)
+- NT (delta=-0.4): should converge (the 2026-06-14 mitigated run
+  already showed status=OK), with Q in the same ballpark as the
+  published Ohmic-NT predictions (Q ~ 1.5-3 from the 2407.06439 paper
+  for low-B machines, or higher with H98=1.25)
+- The "Q_valid" flag will tell us which Q number we should trust.
+  A pt_source of "thermal_power" or "five_x_palpha" means Q is
+  transport-validated. "bop" means pre-transport (upper bound).
+
+If the PT run fails to converge, the engine catches the actor exception
+and the run_mode is "PARTIAL_ACTOR_STATE" with a failure_panel. The
+mitigated parameters should prevent that.
+
+=== Failure modes to watch for ===
+
+- The Pt run at B=7T, Ip=6MA may still fail (no prior run at this
+  combination). The engine's resilience path will write a partial
+  result with the failure category and the bnd_diag. The mirror will
+  preserve it.
+- If WSL2 dies during a run, the mirror on Windows side has the
+  last-mirrored /tmp artifacts (latest PROGRESS milestone). For a
+  10-min run, this means the data is preserved up to the last
+  checkpoint.
+- The Pα fallback depends on core_sources.power_thermal.alpha being
+  populated. If FUSE 1.1.3 uses a different path (e.g. core_sources
+  .alpha.energy or core_sources.summary.alpha_power), the get() will
+  return 0 and the fallback won't fire. Inspect
+  /tmp/fuse_result.json's pfus_source field to see which path won.

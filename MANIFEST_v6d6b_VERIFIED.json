@@ -1,0 +1,143 @@
+{
+  "zip": "FUSE_NT_FPP_LengyelV6d6b_Source_20260617_093717.zip",
+  "file_count": 34,
+  "total_uncompressed_bytes": 1033810,
+  "files": [
+    {
+      "path": "fuse_engine_v6d6a.jl",
+      "md5": "899b7f0dfb6e3cc2ad89de3185732f78"
+    },
+    {
+      "path": "backups/fuse_engine_v6d5.jl",
+      "md5": "b6b5c82694bdd9039ef01ee8e0d40861"
+    },
+    {
+      "path": "backups/fuse_engine_v6d4.bak.jl",
+      "md5": "89e13a0ee7a68652bc82f769b8224431"
+    },
+    {
+      "path": "backups/fuse_engine_v6d2.bak.jl",
+      "md5": "8f57165133a16c66db1a30df9c37886c"
+    },
+    {
+      "path": "backups/fuse_engine_v6d1.bak.jl",
+      "md5": "147b24a21c20d546321bb2729056a21a"
+    },
+    {
+      "path": "backups/fuse_engine_v6d.bak.jl",
+      "md5": "147b24a21c20d546321bb2729056a21a"
+    },
+    {
+      "path": "backups/fuse_engine_v6c.bak.jl",
+      "md5": "147b24a21c20d546321bb2729056a21a"
+    },
+    {
+      "path": "backups/fuse_engine_v6b.bak.jl",
+      "md5": "81937137504e9674e161827baa50a603"
+    },
+    {
+      "path": "backups/fuse_engine_v6.bak.jl",
+      "md5": "7ada348168b8e5e343632d4342c1ad7d"
+    },
+    {
+      "path": "backups/fuse_engine_v5.bak.jl",
+      "md5": "a05488b97743115d22771b82ed2825b4"
+    },
+    {
+      "path": "pt_unseeded_v6d6a.json",
+      "md5": "8e6348d2faca2d7bacb9d3549fcbb0ad"
+    },
+    {
+      "path": "tier3/nt_ne0_lg_v6d6a.json",
+      "md5": "61ecf824d80cde064e06503173ec6460"
+    },
+    {
+      "path": "tier3/nt_ne2p_lg_v6d6a.json",
+      "md5": "c89d9126927b9abaf6bd055f133b9997"
+    },
+    {
+      "path": "tier3/run_tier3_lengyel.sh",
+      "md5": "092a3836a499cb2f545e2b1f86cc6f13"
+    },
+    {
+      "path": "outputs/lengyel/ne0.json",
+      "md5": "13fe0dde0d67577b2433e36609219843"
+    },
+    {
+      "path": "outputs/lengyel/ne2p.json",
+      "md5": "1d39f16355fceac2420312bf2c513a21"
+    },
+    {
+      "path": "outputs/lengyel/ar0p5.json",
+      "md5": "9cb7c8435c0dcf9553dd36ff8ab56a63"
+    },
+    {
+      "path": "outputs/stangeby/ne0.json",
+      "md5": "beff0225efd47e7d61b0aed81f96c512"
+    },
+    {
+      "path": "outputs/stangeby/ne2p.json",
+      "md5": "1a3ea3ee262b7eb31c421db9d281d80d"
+    },
+    {
+      "path": "outputs/stangeby/ar0p5.json",
+      "md5": "cc398e9dbe5f24a173e95a61f30a06b9"
+    },
+    {
+      "path": "scripts/run_v6_3case.sh",
+      "md5": "70d2496a280119a0c12f2a1dff16139b"
+    },
+    {
+      "path": "scripts/run_v6_stangeby_3case.sh",
+      "md5": "02f50a2d8d81bb5526654e4b7d19dfd8"
+    },
+    {
+      "path": "scripts/build_report_v6d6b.py",
+      "md5": "5c4a52571e7699ce1bfd0cfe01b2fd9c"
+    },
+    {
+      "path": "scripts/build_engine_pdf_v6d6b.py",
+      "md5": "aefad9d7245349897f6bbb5b161b8a80"
+    },
+    {
+      "path": "scripts/build_zip_v6d6b.py",
+      "md5": "7c632ca542545a909e1357e96b099bc2"
+    },
+    {
+      "path": "scripts/test_pt_guard.py",
+      "md5": "7437a868879d31de70b9414cae6d21db"
+    },
+    {
+      "path": "scripts/test_stangeby_shim.py",
+      "md5": "54cdfdb053de27d02732300f91f500ef"
+    },
+    {
+      "path": "scripts/test_ci_guard.py",
+      "md5": "80c45b215c0086b2c8311d033e76ff7b"
+    },
+    {
+      "path": "scripts/optionB_sensitivity.py",
+      "md5": "0e0dae5e1305ed0bd4fb296c76ee01d2"
+    },
+    {
+      "path": "PRs/PR_Description_BoundaryPlasmaModels_Stangeby.md",
+      "md5": "fdb97c405b224387601e77bd09b7125d"
+    },
+    {
+      "path": "PRs/PR_Description_FPP_PT_boundary_outline.md",
+      "md5": "673595effac858f56b796b3b3508481c"
+    },
+    {
+      "path": "FUSE_NT_FPP_LengyelV6d6b_Report_20260617.pdf",
+      "md5": "0ffd6e4d09ee09b1f833ffd7dffcf6ad"
+    },
+    {
+      "path": "FUSE_NT_FPP_LengyelV6d6b_EngineCode_20260617.pdf",
+      "md5": "ec1d13266eb849e36b86a48204f7ddeb"
+    },
+    {
+      "path": "MANIFEST.json",
+      "md5": "1894519a0d4cd7c345666852c30ed059"
+    }
+  ]
+}

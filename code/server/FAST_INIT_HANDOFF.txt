@@ -1,0 +1,63 @@
+=== fast-init handoff — 2026-06-14 ===
+Added a new --fast-init flag to fuse_engine.jl + UI checkbox in fuse_server.py
+that coarsens the FPP equilibrium mesh (33x33 -> 17x17) and caps the TEQUILA
+iteration budget (500 -> 200). Goal: speed up FUSE.init() from ~8 min to ~2-3
+min, while keeping the full ActorStationaryPlasma chain (Q is still computed).
+
+Files modified (Windows mirror, sync to WSL /home/lamkuenai/ to test):
+  C:\Users\lamkuenai\projects\fuse-sandbox-nt\code\server\fuse_engine.jl
+  C:\Users\lamkuenai\projects\fuse-sandbox-nt\code\server\fuse_server.py
+
+Backups of the modified files (for diff/revert):
+  fuse_engine_20260614_1545_fast_init.jl
+  fuse_server_20260614_1545_fast_init.py
+
+=== What was changed ===
+
+1. fuse_engine.jl
+   - parse_args() : added :fast_init => false to defaults (line 27)
+   - parse_args() : added `--fast-init <bool>` CLI arg (line 46)
+   - new block after the [NT] block (lines 136-183):
+     if params[:fast_init]
+         # coarsen ini.equilibrium.mesh.nx, .nz to 17 each
+         # cap act.ActorEquilibrium.max_iterations to 200
+         # set act.ActorEquilibrium.relaxation_factor to 0.5
+     end
+   All changes wrapped in try/catch + hasproperty guards so the engine still
+   runs cleanly on FPP defaults if the mesh/actor properties are absent.
+
+2. fuse_server.py
+   - cmd list (line 52): added "--fast-init <bool>" pass-through
+   - FORM_HTML (lines 373-377): added a new "Fast init (coarse mesh)" checkbox row
+   - render_form (line 853): added fast_init_checked kwarg so the form re-displays
+     the user's last choice
+
+=== How to test ===
+
+1. Sync the two files to WSL:
+     cp /mnt/c/Users/lamkuenai/projects/fuse-sandbox-nt/code/server/fuse_engine.jl /home/lamkuenai/fuse_engine.jl
+     cp /mnt/c/Users/lamkuenai/projects/fuse-sandbox-nt/code/server/fuse_server.py /home/lamkuenai/fuse_server.py
+2. Stop the running server (if any) and restart with:
+     bash /home/lamkuenai/launch_fuse_server.sh    # or similar
+3. Submit a run with --fast-init=true (curl or the web form):
+     curl -G "http://127.0.0.1:8080/run" \
+       --data-urlencode "machine=FPP" \
+       --data-urlencode "ip=8.0" --data-urlencode "b0=4.7" --data-urlencode "paux=90.0" \
+       --data-urlencode "kappa=1.85" --data-urlencode "delta=-0.4" --data-urlencode "q95=3.5" \
+       --data-urlencode "fast_init=true"
+4. Compare the run time to the previous baseline:
+     - Baseline (no fast-init): case_parameters=21.5s, FUSE.init=492.5s, total=586.6s
+     - Expected with --fast-init: case_parameters=21.5s, FUSE.init=120-180s, total=200-300s
+   The bnd_diag and gather_result fail-safes will still write the JSON before
+   the digest step, so partial-state data survives even if WSL dies.
+
+=== Failure modes to watch for ===
+
+- "field mesh does not exist" or similar — FPP case_parameters may not define
+  the mesh at the level I'm modifying. The hasproperty guards should swallow
+  this and log a WARN; the run then proceeds with FPP defaults.
+- Q may differ slightly from baseline because the coarser mesh gives a slightly
+  different equilibrium shape. The resolved delta is still authoritative.
+- The relaxation_factor change (0.5) may make TEQUILA diverge for some
+  pathological inputs. The engine will fall back to the exception path, and
+  gather_result() will return a PARTIAL_ACTOR_STATE with the failure panel.

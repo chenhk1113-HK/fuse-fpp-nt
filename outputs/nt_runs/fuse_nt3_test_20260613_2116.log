@@ -1,0 +1,137 @@
+→ FUSE loaded; version: 1.1.3
+  [NT] H98=1.25 set
+actors: Equilibrium
+actors:  TEQUILA
+actors: CXbuild
+actors: Sources
+actors:  SimpleEC
+actors:  NeutralFueling
+actors: Current
+actors:  QED
+actors: PassiveStructures
+GKS: could not find font middle.ttf
+┌ Warning: Assignment to `delta_resolved` in soft scope is ambiguous because a global variable by the same name exists: `delta_resolved` will be treated as a new local. Disambiguate by using `local delta_resolved` to suppress this warning or `global delta_resolved` to assign to the existing global variable.
+└ @ ~/test_nt3.jl:37
+┌ Warning: Assignment to `delta_resolved` in soft scope is ambiguous because a global variable by the same name exists: `delta_resolved` will be treated as a new local. Disambiguate by using `local delta_resolved` to suppress this warning or `global delta_resolved` to assign to the existing global variable.
+└ @ ~/test_nt3.jl:42
+┌ Warning: Assignment to `Pfus` in soft scope is ambiguous because a global variable by the same name exists: `Pfus` will be treated as a new local. Disambiguate by using `local Pfus` to suppress this warning or `global Pfus` to assign to the existing global variable.
+└ @ ~/test_nt3.jl:51
+┌ Warning: Assignment to `Pfus` in soft scope is ambiguous because a global variable by the same name exists: `Pfus` will be treated as a new local. Disambiguate by using `local Pfus` to suppress this warning or `global Pfus` to assign to the existing global variable.
+└ @ ~/test_nt3.jl:56
+┌ Warning: The flux surface passing through the wall at the omp is outside the last useful surface (psi_max) [point of contact: G.Dose]
+└ @ IMAS ~/.julia/packages/IMAS/GNA9N/src/physics/fluxsurfaces.jl:901
+  init: 531.81s
+
+============================================================
+PARTIAL RESULT (equilibrium solved, transport may have failed)
+============================================================
+Resolved δ: NaN
+Pfus: NaN
+
+→ Rendering cross-section...
+✓ Saved /home/lamkuenai/fuse_nt_crosssection.png
+
+→ Saving JSON...
+✓ Saved /home/lamkuenai/fuse_nt_profiles.json
+
+→ Full digest:
+GEOMETRY                               EQUILIBRIUM                            TEMPERATURES                           
+───────────────────────────────────    ───────────────────────────────────    ───────────────────────────────────    
+R0 → 4.9 [m]                           B0 → 4.7 [T]                           Te0 → 25 [keV]                         
+a → 1.37 [m]                           ip → 7.87 [MA]                         Ti0 → 20.6 [keV]                       
+1/ϵ → 3.57                             q95 → 2.06                             <Te> → 9.17 [keV]                      
+κ → 1.85                               <Bpol> → 0.772 [T]                     <Ti> → 7.56 [keV]                      
+δ → -0.404                             βpol_MHD → 1.39                        Te0/<Te> → 2.73                        
+ζ → -0.0267                            βtor_MHD → 0.0371                      Ti0/<Ti> → 2.73                        
+Volume → 336 [m³]                      βn_MHD → 3.06                                                                 
+Surface → 408 [m²]                                                                                                   
+                                                                                                                     
+DENSITIES                              PRESSURES                              TRANSPORT                              
+───────────────────────────────────    ───────────────────────────────────    ───────────────────────────────────    
+ne0 → 1.35e+20 [m⁻³]                   P0 → 1.21 [MPa]                        τe → 1.97 [s]                          
+ne_ped → 1.07e+20 [m⁻³]                <P> → 0.368 [MPa]                      τe_exp → 1.27 [s]                      
+ne_line → 1.2e+20 [m⁻³]                P0/<P> → 3.3                           H98y2 → 1.5                            
+<ne> → 1.11e+20 [m⁻³]                  βn → 3.43                              H98y2_exp → 1.3                        
+ne0/<ne> → 1.21                        βn_th → 3.04                           Hds03 → 1.12                           
+fGW → 0.9                                                                     Hds03_exp → 0.913                      
+zeff_ped → 1.5                                                                τα_thermalization → 0.804 [s]          
+<zeff> → 1.5                                                                  τα_slowing_down → 1.03 [s]             
+impurities → DT Kr83 He4                                                                                             
+                                                                                                                     
+SOURCES                                EXHAUST                                CURRENTS                               
+───────────────────────────────────    ───────────────────────────────────    ───────────────────────────────────    
+Pec → 51.9 [MW]                        Psol → 83.4 [MW]                       ip_bs_aux_ohm → 8.01 [MA]              
+rho0_ec → 0.25 [MW]                    PLH → Inf [MW]                         ip_ni → 4.66 [MA]                      
+Pnbi → NaN [MW]                        Bpol_omp → 1.28 [T]                    ip_bs → 3.69 [MA]                      
+Enbi1 → NaN [MeV]                      λq → 0.821 [mm]                        ip_aux → 0.973 [MA]                    
+Pic → NaN [MW]                         qpol → 2.58e+03 [MW/m²]                ip_ohm → 3.34 [MA]                     
+Plh → NaN [MW]                         qpar → 7.8e+03 [MW/m²]                 ejima → 0.4                            
+Paux_tot → 51.9 [MW]                   P/R0 → 17 [MW/m]                       flattop → NaN [Hours]                  
+Pα → 77.9 [MW]                         PB/R0 → 80 [MW T/m]                                                           
+Pohm → 0.166 [MW]                      PBp/R0 → 13.1 [MW T/m]                                                        
+Pheat → 130 [MW]                       PBϵ/R0q95 → 10.9 [MW T/m]                                                     
+Prad_tot → -46.6 [MW]                  neutrons_peak → NaN [MW/m²]                                                   
+                                                                                                                     
+BOP                                    BUILD                                  COSTING                                
+───────────────────────────────────    ───────────────────────────────────    ───────────────────────────────────    
+Pfusion → 390 [MW]                     PF_material → nb3sn                    capital_cost → NaN [$B]                
+Qfusion → 7.5                          TF_material → rebco                    levelized_CoE → NaN [$/kWh]            
+thermal_cycle_type → rankine           OH_material → rebco                    TF_of_total → NaN [%]                  
+thermal_efficiency_plant → NaN [%]     TF_max_b → NaN [T]                     BOP_of_total → NaN [%]                 
+thermal_efficiency_cycle → NaN [%]     OH_max_b → NaN [T]                     blanket_of_total → NaN [%]             
+power_electric_generated → NaN [MW]    TF_j_margin → NaN                      cryostat_of_total → NaN [%]            
+Pelectric_net → NaN [MW]               OH_j_margin → NaN                                                             
+Qplant → NaN                           TF_stress_margin → NaN                                                        
+TBR → NaN                              OH_stress_margin → NaN                                                        
+                                                                                                                     
+@ time = 0.0 [s]
+​
+​
+28×10 DataFrame
+ Row │ group   details                            type      ΔR         R_start  R_end     material      area       volume     shape
+     │ String  String                             String    Float64    Float64  Float64   String        Float64    Float64    String
+─────┼──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+   1 │ in                                                   1.24945    0.0       1.24945  vacuum        11.4222      44.8353  rectangle
+   2 │ in                                         oh        0.370601   1.24945   1.62005  rebco          3.38794     30.5417  rectangle
+   3 │ in                                                   0.0529429  1.62005   1.673    vacuum         0.483991     5.0071  rectangle
+   4 │ hfs                                        tf        0.317658   1.673     1.99065  rebco          9.83822    123.053   convex hull
+   5 │ hfs     gap low temp shield tf                       0.0529429  1.99065   2.0436   vacuum         2.0237      74.8217  rectangle ellipse
+   6 │ hfs     low temp                           shield    0.444721   2.0436    2.48832  steel         12.3954     402.528   negative offset
+   7 │ hfs     gap vacuum vessel low temp shield            0.0529429  2.48832   2.54126  vacuum         1.77565     64.6189  negative offset
+   8 │ hfs     vacuum  outer                      vessel    0.0211772  2.54126   2.56244  steel          0.542637    17.6013  negative offset
+   9 │ hfs     gap water                                    0.137652   2.56244   2.70009  water          3.44389    111.802   negative offset
+  10 │ hfs     vacuum  inner                      vessel    0.0211772  2.70009   2.72127  steel          0.51714     16.8041  negative offset
+  11 │ hfs     gap high temp shield vacuum vess…            0.0529429  2.72127   2.77421  vacuum         2.78356    112.793   negative offset
+  12 │ hfs     high temp                          shield    0.211772   2.77421   2.98598  steel          4.81061    153.47    negative offset
+  13 │ hfs                                        blanket   0.349423   2.98598   3.33541  lithium_lead  13.8916     448.914   negative offset
+  14 │ hfs     first                              wall      0.0211772  3.33541   3.35658  tungsten       1.13243     39.0598  offset
+  15 │ lhfs                                       plasma    3.0869     3.35658   6.44348  plasma        13.9272     440.605
+  16 │ lfs     first                              wall      0.0211772  6.44348   6.46466  tungsten       1.13212     39.0504  offset
+  17 │ lfs                                        blanket   0.815321   6.46466   7.27998  lithium_lead  13.8919     448.923   negative offset
+  18 │ lfs     high temp                          shield    0.211772   7.27998   7.49175  steel          4.81061    153.47    negative offset
+  19 │ lfs     gap high temp shield vacuum vess…            0.264715   7.49175   7.75646  vacuum         2.78356    112.793   negative offset
+  20 │ lfs     vacuum  inner                      vessel    0.0211772  7.75646   7.77764  steel          0.51714     16.8041  negative offset
+  21 │ lfs     gap water                                    0.137652   7.77764   7.91529  water          3.44389    111.802   negative offset
+  22 │ lfs     vacuum  outer                      vessel    0.0211772  7.91529   7.93647  steel          0.542637    17.6013  negative offset
+  23 │ lfs     gap vacuum vessel low temp shield            0.105886   7.93647   8.04236  vacuum         1.77565     64.6189  negative offset
+  24 │ lfs     low temp                           shield    0.444721   8.04236   8.48708  steel         12.3954     402.528   negative offset
+  25 │ lfs     gap low temp shield tf                       0.105886   8.48708   8.59296  vacuum         2.0237      74.8217  rectangle ellipse
+  26 │ lfs                                        tf        0.317658   8.59296   8.91062  rebco          9.83822    123.053   convex hull
+  27 │ out                                                  1.50358    0.0      10.4142   vacuum        80.3031    2945.4
+  28 │ out                                        cryostat  0.211772   0.0      10.626    steel          7.66317    356.382   silo
+​
+​
+​
+​
+​
+​
+​
+​
+​
+​
+​
+​
+​
+​
+​
+​

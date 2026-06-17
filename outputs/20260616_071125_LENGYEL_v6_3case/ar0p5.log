@@ -1,0 +1,115 @@
+[engine] PROGRESS: 0% starting
+[engine] machine=FPP ip=8.0MA b0=4.7T paux=90.0MW
+[engine] nt_h98=1.25 nt_h98_enabled=true
+[engine] [mirror] cleared stale /tmp artifacts from previous run
+[engine] case_parameters: 21.9s
+[engine] PROGRESS: 5% case_parameters done
+[engine] [NT] delta=-0.1 < 0 -> Inverted-D: H98 target = 1.25 (CLI-driven).
+actors: Equilibrium
+actors:  TEQUILA
+actors: CXbuild
+actors: Sources
+actors:  SimpleEC
+actors:  NeutralFueling
+actors: Current
+actors:  QED
+actors: PassiveStructures
+[engine] init: 516.5s
+[engine] PROGRESS: 85% plasma initialised
+[engine] PROGRESS: 88% running plasma solve (5 coupled iterations)
+[engine] [divertor] impurities: [:ar]  fractions: [0.005]
+[engine] [divertor] model=lengyel  heat_spread=0.05
+┌ Warning: Assignment to `run_status` in soft scope is ambiguous because a global variable by the same name exists: `run_status` will be treated as a new local. Disambiguate by using `local run_status` to suppress this warning or `global run_status` to assign to the existing global variable.
+└ @ ~/fuse_engine_v6d.jl:384
+┌ Warning: Assignment to `run_error_short` in soft scope is ambiguous because a global variable by the same name exists: `run_error_short` will be treated as a new local. Disambiguate by using `local run_error_short` to suppress this warning or `global run_error_short` to assign to the existing global variable.
+└ @ ~/fuse_engine_v6d.jl:385
+┌ Warning: Assignment to `run_failure_category` in soft scope is ambiguous because a global variable by the same name exists: `run_failure_category` will be treated as a new local. Disambiguate by using `local run_failure_category` to suppress this warning or `global run_failure_category` to assign to the existing global variable.
+└ @ ~/fuse_engine_v6d.jl:386
+actors: StationaryPlasma
+actors:  --------------- 1/5
+actors:  Sources
+actors:   SimpleEC
+actors:   NeutralFueling
+actors:  Pedestal
+actors:   EPED
+actors:  CoreTransport
+actors:   NoOperation
+actors:  Current
+actors:   QED
+actors:  SawteethSource
+actors:  Equilibrium
+actors:   TEQUILA
+actors:  --------------- 1/5 @ 222.01%
+actors:  Sources
+actors:   SimpleEC
+actors:   NeutralFueling
+actors:  Pedestal
+actors:   EPED
+actors:  CoreTransport
+actors:   NoOperation
+actors:  Current
+actors:   QED
+actors:  SawteethSource
+actors:  Equilibrium
+actors:   TEQUILA
+actors:  --------------- 2/5 @ 253.50%
+actors:  Sources
+actors:   SimpleEC
+actors:   NeutralFueling
+actors:  Pedestal
+actors:   EPED
+actors:  CoreTransport
+actors:   NoOperation
+actors:  Current
+actors:   QED
+actors:  SawteethSource
+actors:  Equilibrium
+actors:   TEQUILA
+actors:  --------------- 3/5 @ 153.49%
+actors:  Sources
+actors:   SimpleEC
+actors:   NeutralFueling
+actors:  Pedestal
+actors:   EPED
+actors:  CoreTransport
+actors:   NoOperation
+actors:  Current
+actors:   QED
+actors:  SawteethSource
+actors:  Equilibrium
+actors:   TEQUILA
+actors:  --------------- 4/5 @ 124.21%
+actors:  Sources
+actors:   SimpleEC
+actors:   NeutralFueling
+actors:  Pedestal
+actors:   EPED
+actors:  CoreTransport
+actors:   NoOperation
+actors:  Current
+actors:   QED
+actors:  SawteethSource
+actors:  Equilibrium
+actors:   TEQUILA
+actors:  --------------- 5/5 @ 130.80%
+[engine] actor: 78.6s
+┌ Warning: Max number of iterations (5) has been reached with convergence error of (1)[0.111, 0.127, 0.077, 0.062, 0.065](5) compared to threshold of 0.05
+└ @ FUSE ~/.julia/packages/FUSE/lR86C/src/actors/compound/stationary_plasma_actor.jl:237
+actors: Divertors
+Getting element ar data from file: /home/lamkuenai/.julia/packages/ADAS/h4iWR/src/../parsed_data/adf11/ar.jld2
+[engine] [divertor] ActorDivertors: 46.0s (local actor captured: 2 model(s))
+[engine] PROGRESS: 95% plasma solve complete (status=OK)
+[engine] total: 663.3s
+[engine] PROGRESS: 96% rendering cross-section diagram
+[engine] [png] saved /tmp/fuse_result_eq.png
+[engine] [fail-safe] wrote /tmp/fuse_bnd_diag.json (R_geo=4.904531376775693, δ_IMAS=NaN)
+[engine] PROGRESS: 98% writing digest (SKIPPED per user direction — JSON has all numbers)
+[engine] digest SKIPPED (marker written to /tmp/fuse_result.txt)
+[engine] [fail-safe] wrote /tmp/fuse_result.json (6387 bytes) with full gather_result()
+[engine] saved /tmp/fuse_profiles.json
+[engine] PROGRESS: 100% complete (final result.json written, 6387 bytes)
+[engine] DONE
+┌ Warning: The flux surface passing through the wall at the omp is outside the last useful surface (psi_max) [point of contact: G.Dose]
+└ @ IMAS ~/.julia/packages/IMAS/GNA9N/src/physics/fluxsurfaces.jl:901
+┌ Warning: Assignment to `result` in soft scope is ambiguous because a global variable by the same name exists: `result` will be treated as a new local. Disambiguate by using `local result` to suppress this warning or `global result` to assign to the existing global variable.
+└ @ ~/fuse_engine_v6d.jl:1440

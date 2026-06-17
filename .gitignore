@@ -1,0 +1,7 @@
+.gitnexus/
+_bundle_v6d6b/
+*.pyc
+__pycache__/
+_input_*.txt
+FUSE_NT_FPP_*.pdf
+FUSE_NT_FPP_*.zip

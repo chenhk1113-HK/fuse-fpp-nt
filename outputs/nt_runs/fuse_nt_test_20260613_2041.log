@@ -1,0 +1,457 @@
+→ FUSE loaded; version: 1.1.3
+
+→ Loading FPP case...
+  case_parameters: 21.74s
+→ Test the NT path: set flux-matcher H98 target...
+  [NT] OK: H98 target = 1.25 set on ActorFluxMatcher
+    scale_turbulence_law = h98
+    scale_turbulence_value = 1.25
+
+→ Initializing...
+actors: Equilibrium
+actors:  TEQUILA
+actors: CXbuild
+actors: Sources
+actors:  SimpleEC
+actors:  NeutralFueling
+actors: Current
+actors:  QED
+actors: PassiveStructures
+  init: 508.43s
+→ Setting Paux = 90 MW across 6 EC actuators
+  WARN: SimulationParameters.InexistentParametersFieldException(, :power_launched)
+
+→ Running ActorStationaryPlasma with NT...
+actors: StationaryPlasma
+actors:  --------------- 1/5
+actors:  Sources
+actors:   SimpleEC
+actors:   NeutralFueling
+actors:  Pedestal
+actors:   EPED
+actors:  CoreTransport
+actors:   NoOperation
+actors:  Current
+actors:   QED
+actors:  SawteethSource
+actors:  Equilibrium
+actors:   TEQUILA
+actors:  --------------- 1/5 @ 270.34%
+actors:  Sources
+actors:   SimpleEC
+actors:   NeutralFueling
+actors:  Pedestal
+actors:   EPED
+actors:  CoreTransport
+actors:   NoOperation
+actors:  Current
+actors:   QED
+actors:  SawteethSource
+actors:  Equilibrium
+actors:   TEQUILA
+actors:  --------------- 2/5 @ 1819.89%
+actors:  Sources
+actors:   SimpleEC
+actors:   NeutralFueling
+actors:  Pedestal
+actors:   EPED
+actors:  CoreTransport
+actors:   NoOperation
+actors:  Current
+actors:   QED
+actors:  SawteethSource
+actors:  Equilibrium
+actors:   TEQUILA
+┌ Warning: Assignment to `delta_resolved` in soft scope is ambiguous because a global variable by the same name exists: `delta_resolved` will be treated as a new local. Disambiguate by using `local delta_resolved` to suppress this warning or `global delta_resolved` to assign to the existing global variable.
+└ @ ~/test_nt.jl:65
+┌ Warning: Assignment to `Pfus` in soft scope is ambiguous because a global variable by the same name exists: `Pfus` will be treated as a new local. Disambiguate by using `local Pfus` to suppress this warning or `global Pfus` to assign to the existing global variable.
+└ @ ~/test_nt.jl:75
+┌ Warning: Assignment to `Paux` in soft scope is ambiguous because a global variable by the same name exists: `Paux` will be treated as a new local. Disambiguate by using `local Paux` to suppress this warning or `global Paux` to assign to the existing global variable.
+└ @ ~/test_nt.jl:79
+ERROR: LoadError: Bad expression equilibrium.time_slice[2].global_quantities.magnetic_axis.r
+Bad expression equilibrium.time_slice[2].profiles_1d.geometric_axis.r
+equilibrium.time_slice[2].profiles_1d.r_outboard is missing
+Stacktrace:
+  [1] exec_expression_with_ancestor_args(ids::IMASdd.IDS, field::Symbol; throw_on_missing::Bool)
+    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/expressions.jl:193
+  [2] exec_expression_with_ancestor_args
+    @ ~/.julia/packages/IMASdd/Iu85M/src/expressions.jl:137 [inlined]
+  [3] getproperty(ids::IMASdd.equilibrium__time_slice___profiles_1d{Float64}, field::Symbol; to_cocos::Int64)
+    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/data.jl:362
+  [4] getproperty
+    @ ~/.julia/packages/IMASdd/Iu85M/src/data.jl:343 [inlined]
+  [5] (::IMAS.var"#1026#1027")(; time_slice::IMASdd.equilibrium__time_slice{Float64}, ::@Kwargs{equilibrium::IMASdd.equilibrium{Float64}, time_slice_index::Int64, dd::IMASdd.dd{Float64}, geometric_axis::IMASdd.equilibrium__time_slice___profiles_1d__geometric_axis{Float64}, profiles_1d::IMASdd.equilibrium__time_slice___profiles_1d{Float64}})
+    @ IMAS ~/.julia/packages/IMAS/GNA9N/src/expressions/dynamic.jl:230
+  [6] exec_expression_with_ancestor_args(ids::IMASdd.IDS, field::Symbol, func::IMAS.var"#1026#1027", throw_on_missing::Bool)
+    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/expressions.jl:114
+  [7] exec_expression_with_ancestor_args(ids::IMASdd.IDS, field::Symbol; throw_on_missing::Bool)
+    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/expressions.jl:179
+  [8] exec_expression_with_ancestor_args
+    @ ~/.julia/packages/IMASdd/Iu85M/src/expressions.jl:137 [inlined]
+  [9] getproperty(ids::IMASdd.equilibrium__time_slice___profiles_1d__geometric_axis{Float64}, field::Symbol; to_cocos::Int64)
+    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/data.jl:362
+ [10] getproperty
+    @ ~/.julia/packages/IMASdd/Iu85M/src/data.jl:343 [inlined]
+ [11] #1004#1005
+    @ ~/.julia/packages/IMAS/GNA9N/src/expressions/dynamic.jl:208 [inlined]
+ [12] exec_expression_with_ancestor_args(ids::IMASdd.IDS, field::Symbol, func::IMAS.var"#1006#1007", throw_on_missing::Bool)
+    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/expressions.jl:114
+ [13] exec_expression_with_ancestor_args(ids::IMASdd.IDS, field::Symbol; throw_on_missing::Bool)
+    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/expressions.jl:179
+ [14] exec_expression_with_ancestor_args
+    @ ~/.julia/packages/IMASdd/Iu85M/src/expressions.jl:137 [inlined]
+ [15] getproperty(ids::IMASdd.equilibrium__time_slice___global_quantities__magnetic_axis{Float64}, field::Symbol; to_cocos::Int64)
+    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/data.jl:362
+ [16] getproperty(ids::IMASdd.equilibrium__time_slice___global_quantities__magnetic_axis{Float64}, field::Symbol)
+    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/data.jl:343
+ [17] macro expansion
+    @ ~/.julia/packages/IMAS/GNA9N/src/plot.jl:730 [inlined]
+ [18] apply_recipe(plotattributes::AbstractDict{Symbol, Any}, eqt2d::IMASdd.equilibrium__time_slice___profiles_2d)
+    @ IMAS ~/.julia/packages/RecipesBase/BRe07/src/RecipesBase.jl:300
+ [19] _process_userrecipes!(plt::Any, plotattributes::Any, args::Any)
+    @ RecipesPipeline ~/.julia/packages/RecipesPipeline/BGM3l/src/user_recipe.jl:38
+ [20] recipe_pipeline!(plt::Any, plotattributes::Any, args::Any)
+    @ RecipesPipeline ~/.julia/packages/RecipesPipeline/BGM3l/src/RecipesPipeline.jl:72
+ [21] _plot!(plt::Plots.Plot, plotattributes::Any, args::Any)
+    @ Plots ~/.julia/packages/Plots/GIume/src/plot.jl:223
+ [22] #plot#150
+    @ ~/.julia/packages/Plots/GIume/src/plot.jl:102 [inlined]
+ [23] plot
+    @ ~/.julia/packages/Plots/GIume/src/plot.jl:93 [inlined]
+ [24] digest(dd::IMASdd.dd{Float64}; terminal_width::Int64, line_char::Char, section::Int64)
+    @ FUSE ~/.julia/packages/FUSE/lR86C/src/utils_end.jl:496
+ [25] digest(dd::IMASdd.dd{Float64})
+    @ FUSE ~/.julia/packages/FUSE/lR86C/src/utils_end.jl:480
+ [26] top-level scope
+    @ ~/test_nt.jl:113
+ [27] include(mod::Module, _path::String)
+    @ Base ./Base.jl:306
+ [28] exec_options(opts::Base.JLOptions)
+    @ Base ./client.jl:317
+ [29] _start()
+    @ Base ./client.jl:550
+Stacktrace:
+  [1] exec_expression_with_ancestor_args(ids::IMASdd.IDS, field::Symbol, func::IMAS.var"#1026#1027", throw_on_missing::Bool)
+    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/expressions.jl:121
+  [2] exec_expression_with_ancestor_args(ids::IMASdd.IDS, field::Symbol; throw_on_missing::Bool)
+    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/expressions.jl:179
+  [3] exec_expression_with_ancestor_args
+    @ ~/.julia/packages/IMASdd/Iu85M/src/expressions.jl:137 [inlined]
+  [4] getproperty(ids::IMASdd.equilibrium__time_slice___profiles_1d__geometric_axis{Float64}, field::Symbol; to_cocos::Int64)
+    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/data.jl:362
+  [5] getproperty
+    @ ~/.julia/packages/IMASdd/Iu85M/src/data.jl:343 [inlined]
+  [6] #1004#1005
+    @ ~/.julia/packages/IMAS/GNA9N/src/expressions/dynamic.jl:208 [inlined]
+  [7] exec_expression_with_ancestor_args(ids::IMASdd.IDS, field::Symbol, func::IMAS.var"#1006#1007", throw_on_missing::Bool)
+    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/expressions.jl:114
+  [8] exec_expression_with_ancestor_args(ids::IMASdd.IDS, field::Symbol; throw_on_missing::Bool)
+    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/expressions.jl:179
+  [9] exec_expression_with_ancestor_args
+    @ ~/.julia/packages/IMASdd/Iu85M/src/expressions.jl:137 [inlined]
+ [10] getproperty(ids::IMASdd.equilibrium__time_slice___global_quantities__magnetic_axis{Float64}, field::Symbol; to_cocos::Int64)
+    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/data.jl:362
+ [11] getproperty(ids::IMASdd.equilibrium__time_slice___global_quantities__magnetic_axis{Float64}, field::Symbol)
+    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/data.jl:343
+ [12] macro expansion
+    @ ~/.julia/packages/IMAS/GNA9N/src/plot.jl:730 [inlined]
+ [13] apply_recipe(plotattributes::AbstractDict{Symbol, Any}, eqt2d::IMASdd.equilibrium__time_slice___profiles_2d)
+    @ IMAS ~/.julia/packages/RecipesBase/BRe07/src/RecipesBase.jl:300
+ [14] _process_userrecipes!(plt::Any, plotattributes::Any, args::Any)
+    @ RecipesPipeline ~/.julia/packages/RecipesPipeline/BGM3l/src/user_recipe.jl:38
+ [15] recipe_pipeline!(plt::Any, plotattributes::Any, args::Any)
+    @ RecipesPipeline ~/.julia/packages/RecipesPipeline/BGM3l/src/RecipesPipeline.jl:72
+ [16] _plot!(plt::Plots.Plot, plotattributes::Any, args::Any)
+    @ Plots ~/.julia/packages/Plots/GIume/src/plot.jl:223
+ [17] #plot#150
+    @ ~/.julia/packages/Plots/GIume/src/plot.jl:102 [inlined]
+ [18] plot
+    @ ~/.julia/packages/Plots/GIume/src/plot.jl:93 [inlined]
+ [19] digest(dd::IMASdd.dd{Float64}; terminal_width::Int64, line_char::Char, section::Int64)
+    @ FUSE ~/.julia/packages/FUSE/lR86C/src/utils_end.jl:496
+ [20] digest(dd::IMASdd.dd{Float64})
+    @ FUSE ~/.julia/packages/FUSE/lR86C/src/utils_end.jl:480
+ [21] top-level scope
+    @ ~/test_nt.jl:113
+ [22] include(mod::Module, _path::String)
+    @ Base ./Base.jl:306
+ [23] exec_options(opts::Base.JLOptions)
+    @ Base ./client.jl:317
+ [24] _start()
+    @ Base ./client.jl:550
+Stacktrace:
+  [1] exec_expression_with_ancestor_args(ids::IMASdd.IDS, field::Symbol, func::IMAS.var"#1006#1007", throw_on_missing::Bool)
+    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/expressions.jl:121
+  [2] exec_expression_with_ancestor_args(ids::IMASdd.IDS, field::Symbol; throw_on_missing::Bool)
+    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/expressions.jl:179
+  [3] exec_expression_with_ancestor_args
+    @ ~/.julia/packages/IMASdd/Iu85M/src/expressions.jl:137 [inlined]
+  [4] getproperty(ids::IMASdd.equilibrium__time_slice___global_quantities__magnetic_axis{Float64}, field::Symbol; to_cocos::Int64)
+    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/data.jl:362
+  [5] getproperty(ids::IMASdd.equilibrium__time_slice___global_quantities__magnetic_axis{Float64}, field::Symbol)
+    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/data.jl:343
+  [6] macro expansion
+    @ ~/.julia/packages/IMAS/GNA9N/src/plot.jl:730 [inlined]
+  [7] apply_recipe(plotattributes::AbstractDict{Symbol, Any}, eqt2d::IMASdd.equilibrium__time_slice___profiles_2d)
+    @ IMAS ~/.julia/packages/RecipesBase/BRe07/src/RecipesBase.jl:300
+  [8] _process_userrecipes!(plt::Any, plotattributes::Any, args::Any)
+    @ RecipesPipeline ~/.julia/packages/RecipesPipeline/BGM3l/src/user_recipe.jl:38
+  [9] recipe_pipeline!(plt::Any, plotattributes::Any, args::Any)
+    @ RecipesPipeline ~/.julia/packages/RecipesPipeline/BGM3l/src/RecipesPipeline.jl:72
+ [10] _plot!(plt::Plots.Plot, plotattributes::Any, args::Any)
+    @ Plots ~/.julia/packages/Plots/GIume/src/plot.jl:223
+ [11] #plot#150
+    @ ~/.julia/packages/Plots/GIume/src/plot.jl:102 [inlined]
+ [12] plot
+    @ ~/.julia/packages/Plots/GIume/src/plot.jl:93 [inlined]
+ [13] digest(dd::IMASdd.dd{Float64}; terminal_width::Int64, line_char::Char, section::Int64)
+    @ FUSE ~/.julia/packages/FUSE/lR86C/src/utils_end.jl:496
+ [14] digest(dd::IMASdd.dd{Float64})
+    @ FUSE ~/.julia/packages/FUSE/lR86C/src/utils_end.jl:480
+ [15] top-level scope
+    @ ~/test_nt.jl:113
+ [16] include(mod::Module, _path::String)
+    @ Base ./Base.jl:306
+ [17] exec_options(opts::Base.JLOptions)
+    @ Base ./client.jl:317
+ [18] _start()
+    @ Base ./client.jl:550
+in expression starting at /home/lamkuenai/test_nt.jl:113
+
+caused by: Bad expression equilibrium.time_slice[2].profiles_1d.geometric_axis.r
+equilibrium.time_slice[2].profiles_1d.r_outboard is missing
+Stacktrace:
+  [1] exec_expression_with_ancestor_args(ids::IMASdd.IDS, field::Symbol; throw_on_missing::Bool)
+    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/expressions.jl:193
+  [2] exec_expression_with_ancestor_args
+    @ ~/.julia/packages/IMASdd/Iu85M/src/expressions.jl:137 [inlined]
+  [3] getproperty(ids::IMASdd.equilibrium__time_slice___profiles_1d{Float64}, field::Symbol; to_cocos::Int64)
+    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/data.jl:362
+  [4] getproperty
+    @ ~/.julia/packages/IMASdd/Iu85M/src/data.jl:343 [inlined]
+  [5] (::IMAS.var"#1026#1027")(; time_slice::IMASdd.equilibrium__time_slice{Float64}, ::@Kwargs{equilibrium::IMASdd.equilibrium{Float64}, time_slice_index::Int64, dd::IMASdd.dd{Float64}, geometric_axis::IMASdd.equilibrium__time_slice___profiles_1d__geometric_axis{Float64}, profiles_1d::IMASdd.equilibrium__time_slice___profiles_1d{Float64}})
+    @ IMAS ~/.julia/packages/IMAS/GNA9N/src/expressions/dynamic.jl:230
+  [6] exec_expression_with_ancestor_args(ids::IMASdd.IDS, field::Symbol, func::IMAS.var"#1026#1027", throw_on_missing::Bool)
+    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/expressions.jl:114
+  [7] exec_expression_with_ancestor_args(ids::IMASdd.IDS, field::Symbol; throw_on_missing::Bool)
+    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/expressions.jl:179
+  [8] exec_expression_with_ancestor_args
+    @ ~/.julia/packages/IMASdd/Iu85M/src/expressions.jl:137 [inlined]
+  [9] getproperty(ids::IMASdd.equilibrium__time_slice___profiles_1d__geometric_axis{Float64}, field::Symbol; to_cocos::Int64)
+    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/data.jl:362
+ [10] getproperty
+    @ ~/.julia/packages/IMASdd/Iu85M/src/data.jl:343 [inlined]
+ [11] #1004#1005
+    @ ~/.julia/packages/IMAS/GNA9N/src/expressions/dynamic.jl:208 [inlined]
+ [12] exec_expression_with_ancestor_args(ids::IMASdd.IDS, field::Symbol, func::IMAS.var"#1006#1007", throw_on_missing::Bool)
+    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/expressions.jl:114
+ [13] exec_expression_with_ancestor_args(ids::IMASdd.IDS, field::Symbol; throw_on_missing::Bool)
+    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/expressions.jl:179
+ [14] exec_expression_with_ancestor_args
+    @ ~/.julia/packages/IMASdd/Iu85M/src/expressions.jl:137 [inlined]
+ [15] getproperty(ids::IMASdd.equilibrium__time_slice___global_quantities__magnetic_axis{Float64}, field::Symbol; to_cocos::Int64)
+    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/data.jl:362
+ [16] getproperty(ids::IMASdd.equilibrium__time_slice___global_quantities__magnetic_axis{Float64}, field::Symbol)
+    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/data.jl:343
+ [17] macro expansion
+    @ ~/.julia/packages/IMAS/GNA9N/src/plot.jl:730 [inlined]
+ [18] apply_recipe(plotattributes::AbstractDict{Symbol, Any}, eqt2d::IMASdd.equilibrium__time_slice___profiles_2d)
+    @ IMAS ~/.julia/packages/RecipesBase/BRe07/src/RecipesBase.jl:300
+ [19] _process_userrecipes!(plt::Any, plotattributes::Any, args::Any)
+    @ RecipesPipeline ~/.julia/packages/RecipesPipeline/BGM3l/src/user_recipe.jl:38
+ [20] recipe_pipeline!(plt::Any, plotattributes::Any, args::Any)
+    @ RecipesPipeline ~/.julia/packages/RecipesPipeline/BGM3l/src/RecipesPipeline.jl:72
+ [21] _plot!(plt::Plots.Plot, plotattributes::Any, args::Any)
+    @ Plots ~/.julia/packages/Plots/GIume/src/plot.jl:223
+ [22] #plot#150
+    @ ~/.julia/packages/Plots/GIume/src/plot.jl:102 [inlined]
+ [23] plot
+    @ ~/.julia/packages/Plots/GIume/src/plot.jl:93 [inlined]
+ [24] digest(dd::IMASdd.dd{Float64}; terminal_width::Int64, line_char::Char, section::Int64)
+    @ FUSE ~/.julia/packages/FUSE/lR86C/src/utils_end.jl:496
+ [25] digest(dd::IMASdd.dd{Float64})
+    @ FUSE ~/.julia/packages/FUSE/lR86C/src/utils_end.jl:480
+ [26] top-level scope
+    @ ~/test_nt.jl:113
+ [27] include(mod::Module, _path::String)
+    @ Base ./Base.jl:306
+ [28] exec_options(opts::Base.JLOptions)
+    @ Base ./client.jl:317
+ [29] _start()
+    @ Base ./client.jl:550
+Stacktrace:
+  [1] exec_expression_with_ancestor_args(ids::IMASdd.IDS, field::Symbol, func::IMAS.var"#1026#1027", throw_on_missing::Bool)
+    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/expressions.jl:121
+  [2] exec_expression_with_ancestor_args(ids::IMASdd.IDS, field::Symbol; throw_on_missing::Bool)
+    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/expressions.jl:179
+  [3] exec_expression_with_ancestor_args
+    @ ~/.julia/packages/IMASdd/Iu85M/src/expressions.jl:137 [inlined]
+  [4] getproperty(ids::IMASdd.equilibrium__time_slice___profiles_1d__geometric_axis{Float64}, field::Symbol; to_cocos::Int64)
+    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/data.jl:362
+  [5] getproperty
+    @ ~/.julia/packages/IMASdd/Iu85M/src/data.jl:343 [inlined]
+  [6] #1004#1005
+    @ ~/.julia/packages/IMAS/GNA9N/src/expressions/dynamic.jl:208 [inlined]
+  [7] exec_expression_with_ancestor_args(ids::IMASdd.IDS, field::Symbol, func::IMAS.var"#1006#1007", throw_on_missing::Bool)
+    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/expressions.jl:114
+  [8] exec_expression_with_ancestor_args(ids::IMASdd.IDS, field::Symbol; throw_on_missing::Bool)
+    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/expressions.jl:179
+  [9] exec_expression_with_ancestor_args
+    @ ~/.julia/packages/IMASdd/Iu85M/src/expressions.jl:137 [inlined]
+ [10] getproperty(ids::IMASdd.equilibrium__time_slice___global_quantities__magnetic_axis{Float64}, field::Symbol; to_cocos::Int64)
+    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/data.jl:362
+ [11] getproperty(ids::IMASdd.equilibrium__time_slice___global_quantities__magnetic_axis{Float64}, field::Symbol)
+    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/data.jl:343
+ [12] macro expansion
+    @ ~/.julia/packages/IMAS/GNA9N/src/plot.jl:730 [inlined]
+ [13] apply_recipe(plotattributes::AbstractDict{Symbol, Any}, eqt2d::IMASdd.equilibrium__time_slice___profiles_2d)
+    @ IMAS ~/.julia/packages/RecipesBase/BRe07/src/RecipesBase.jl:300
+ [14] _process_userrecipes!(plt::Any, plotattributes::Any, args::Any)
+    @ RecipesPipeline ~/.julia/packages/RecipesPipeline/BGM3l/src/user_recipe.jl:38
+ [15] recipe_pipeline!(plt::Any, plotattributes::Any, args::Any)
+    @ RecipesPipeline ~/.julia/packages/RecipesPipeline/BGM3l/src/RecipesPipeline.jl:72
+ [16] _plot!(plt::Plots.Plot, plotattributes::Any, args::Any)
+    @ Plots ~/.julia/packages/Plots/GIume/src/plot.jl:223
+ [17] #plot#150
+    @ ~/.julia/packages/Plots/GIume/src/plot.jl:102 [inlined]
+ [18] plot
+    @ ~/.julia/packages/Plots/GIume/src/plot.jl:93 [inlined]
+ [19] digest(dd::IMASdd.dd{Float64}; terminal_width::Int64, line_char::Char, section::Int64)
+    @ FUSE ~/.julia/packages/FUSE/lR86C/src/utils_end.jl:496
+ [20] digest(dd::IMASdd.dd{Float64})
+    @ FUSE ~/.julia/packages/FUSE/lR86C/src/utils_end.jl:480
+ [21] top-level scope
+    @ ~/test_nt.jl:113
+ [22] include(mod::Module, _path::String)
+    @ Base ./Base.jl:306
+ [23] exec_options(opts::Base.JLOptions)
+    @ Base ./client.jl:317
+ [24] _start()
+    @ Base ./client.jl:550
+
+caused by: equilibrium.time_slice[2].profiles_1d.r_outboard is missing
+Stacktrace:
+  [1] exec_expression_with_ancestor_args(ids::IMASdd.IDS, field::Symbol; throw_on_missing::Bool)
+    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/expressions.jl:193
+  [2] exec_expression_with_ancestor_args
+    @ ~/.julia/packages/IMASdd/Iu85M/src/expressions.jl:137 [inlined]
+  [3] getproperty(ids::IMASdd.equilibrium__time_slice___profiles_1d{Float64}, field::Symbol; to_cocos::Int64)
+    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/data.jl:362
+  [4] getproperty
+    @ ~/.julia/packages/IMASdd/Iu85M/src/data.jl:343 [inlined]
+  [5] (::IMAS.var"#1026#1027")(; time_slice::IMASdd.equilibrium__time_slice{Float64}, ::@Kwargs{equilibrium::IMASdd.equilibrium{Float64}, time_slice_index::Int64, dd::IMASdd.dd{Float64}, geometric_axis::IMASdd.equilibrium__time_slice___profiles_1d__geometric_axis{Float64}, profiles_1d::IMASdd.equilibrium__time_slice___profiles_1d{Float64}})
+    @ IMAS ~/.julia/packages/IMAS/GNA9N/src/expressions/dynamic.jl:230
+  [6] exec_expression_with_ancestor_args(ids::IMASdd.IDS, field::Symbol, func::IMAS.var"#1026#1027", throw_on_missing::Bool)
+    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/expressions.jl:114
+  [7] exec_expression_with_ancestor_args(ids::IMASdd.IDS, field::Symbol; throw_on_missing::Bool)
+    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/expressions.jl:179
+  [8] exec_expression_with_ancestor_args
+    @ ~/.julia/packages/IMASdd/Iu85M/src/expressions.jl:137 [inlined]
+  [9] getproperty(ids::IMASdd.equilibrium__time_slice___profiles_1d__geometric_axis{Float64}, field::Symbol; to_cocos::Int64)
+    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/data.jl:362
+ [10] getproperty
+    @ ~/.julia/packages/IMASdd/Iu85M/src/data.jl:343 [inlined]
+ [11] #1004#1005
+    @ ~/.julia/packages/IMAS/GNA9N/src/expressions/dynamic.jl:208 [inlined]
+ [12] exec_expression_with_ancestor_args(ids::IMASdd.IDS, field::Symbol, func::IMAS.var"#1006#1007", throw_on_missing::Bool)
+    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/expressions.jl:114
+ [13] exec_expression_with_ancestor_args(ids::IMASdd.IDS, field::Symbol; throw_on_missing::Bool)
+    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/expressions.jl:179
+ [14] exec_expression_with_ancestor_args
+    @ ~/.julia/packages/IMASdd/Iu85M/src/expressions.jl:137 [inlined]
+ [15] getproperty(ids::IMASdd.equilibrium__time_slice___global_quantities__magnetic_axis{Float64}, field::Symbol; to_cocos::Int64)
+    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/data.jl:362
+ [16] getproperty(ids::IMASdd.equilibrium__time_slice___global_quantities__magnetic_axis{Float64}, field::Symbol)
+    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/data.jl:343
+ [17] macro expansion
+    @ ~/.julia/packages/IMAS/GNA9N/src/plot.jl:730 [inlined]
+ [18] apply_recipe(plotattributes::AbstractDict{Symbol, Any}, eqt2d::IMASdd.equilibrium__time_slice___profiles_2d)
+    @ IMAS ~/.julia/packages/RecipesBase/BRe07/src/RecipesBase.jl:300
+ [19] _process_userrecipes!(plt::Any, plotattributes::Any, args::Any)
+    @ RecipesPipeline ~/.julia/packages/RecipesPipeline/BGM3l/src/user_recipe.jl:38
+ [20] recipe_pipeline!(plt::Any, plotattributes::Any, args::Any)
+    @ RecipesPipeline ~/.julia/packages/RecipesPipeline/BGM3l/src/RecipesPipeline.jl:72
+ [21] _plot!(plt::Plots.Plot, plotattributes::Any, args::Any)
+    @ Plots ~/.julia/packages/Plots/GIume/src/plot.jl:223
+ [22] #plot#150
+    @ ~/.julia/packages/Plots/GIume/src/plot.jl:102 [inlined]
+ [23] plot
+    @ ~/.julia/packages/Plots/GIume/src/plot.jl:93 [inlined]
+ [24] digest(dd::IMASdd.dd{Float64}; terminal_width::Int64, line_char::Char, section::Int64)
+    @ FUSE ~/.julia/packages/FUSE/lR86C/src/utils_end.jl:496
+ [25] digest(dd::IMASdd.dd{Float64})
+    @ FUSE ~/.julia/packages/FUSE/lR86C/src/utils_end.jl:480
+ [26] top-level scope
+    @ ~/test_nt.jl:113
+ [27] include(mod::Module, _path::String)
+    @ Base ./Base.jl:306
+ [28] exec_options(opts::Base.JLOptions)
+    @ Base ./client.jl:317
+ [29] _start()
+    @ Base ./client.jl:550
+  actor FAILED: AssertionError("Provided Jt profile produces regions with current opposite to the total current (1.0).\nNot allowed since Ψ becomes nonmonotonic - Please correct input profile\n([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -10073.19682245341, 892164.0546033545, 541593.9406572095, 119189.23872706192, 1.3590736912121892e6, 1.7331755544368403e6, 598929.5054096879, 927900.1656375201, 2.415804140002465e6, 1.3515680909703218e6, 6.503045909968169e6, 317797.50181671995, -659.4648333486352, 0.0, 0.0, 0.0, 0.0, 2184.6129686389795]    )")
+  (continuing to print whatever partial state we have)
+
+============================================================
+RESULTS
+============================================================
+
+Could not read resolved δ: IMASdd.IMASbadExpression(equilibrium.time_slice[1].boundary{elongation, elongation_lower, elongation_upper, geometric_axis, minor_radius, outline, squareness, squareness_lower_inner, squareness_lower_outer, squareness_upper_inner, squareness_upper_outer, triangularity, triangularity_lower, triangularity_upper}, :triangularity, "Bad expression equilibrium.time_slice[1].boundary.triangularity_lower\nequilibrium.time_slice[1].profiles_1d.triangularity_lower is missing\nStacktrace:\n  [1] exec_expression_with_ancestor_args(ids::IMASdd.IDS, field::Symbol; throw_on_missing::Bool)\n    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/expressions.jl:193\n  [2] exec_expression_with_ancestor_args\n    @ ~/.julia/packages/IMASdd/Iu85M/src/expressions.jl:137 [inlined]\n  [3] getproperty(ids::IMASdd.equilibrium__time_slice___profiles_1d{Float64}, field::Symbol; to_cocos::Int64)\n    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/data.jl:362\n  [4] getproperty\n    @ ~/.julia/packages/IMASdd/Iu85M/src/data.jl:343 [inlined]\n  [5] #1060#1061\n    @ ~/.julia/packages/IMAS/GNA9N/src/expressions/dynamic.jl:272 [inlined]\n  [6] exec_expression_with_ancestor_args(ids::IMASdd.IDS, field::Symbol, func::IMAS.var\"#1062#1063\", throw_on_missing::Bool)\n    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/expressions.jl:114\n  [7] exec_expression_with_ancestor_args(ids::IMASdd.IDS, field::Symbol; throw_on_missing::Bool)\n    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/expressions.jl:179\n  [8] exec_expression_with_ancestor_args\n    @ ~/.julia/packages/IMASdd/Iu85M/src/expressions.jl:137 [inlined]\n  [9] getproperty(ids::IMASdd.equilibrium__time_slice___boundary{Float64}, field::Symbol; to_cocos::Int64)\n    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/data.jl:362\n [10] getproperty\n    @ ~/.julia/packages/IMASdd/Iu85M/src/data.jl:343 [inlined]\n [11] #1056#1057\n    @ ~/.julia/packages/IMAS/GNA9N/src/expressions/dynamic.jl:269 [inlined]\n [12] exec_expression_with_ancestor_args(ids::IMASdd.IDS, field::Symbol, func::IMAS.var\"#1058#1059\", throw_on_missing::Bool)\n    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/expressions.jl:114\n [13] exec_expression_with_ancestor_args(ids::IMASdd.IDS, field::Symbol; throw_on_missing::Bool)\n    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/expressions.jl:179\n [14] exec_expression_with_ancestor_args\n    @ ~/.julia/packages/IMASdd/Iu85M/src/expressions.jl:137 [inlined]\n [15] getproperty(ids::IMASdd.equilibrium__time_slice___boundary{Float64}, field::Symbol; to_cocos::Int64)\n    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/data.jl:362\n [16] getproperty(ids::IMASdd.equilibrium__time_slice___boundary{Float64}, field::Symbol)\n    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/data.jl:343\n [17] top-level scope\n    @ ~/test_nt.jl:65\n [18] include(mod::Module, _path::String)\n    @ Base ./Base.jl:306\n [19] exec_options(opts::Base.JLOptions)\n    @ Base ./client.jl:317\n [20] _start()\n    @ Base ./client.jl:550\nStacktrace:\n  [1] exec_expression_with_ancestor_args(ids::IMASdd.IDS, field::Symbol, func::IMAS.var\"#1062#1063\", throw_on_missing::Bool)\n    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/expressions.jl:121\n  [2] exec_expression_with_ancestor_args(ids::IMASdd.IDS, field::Symbol; throw_on_missing::Bool)\n    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/expressions.jl:179\n  [3] exec_expression_with_ancestor_args\n    @ ~/.julia/packages/IMASdd/Iu85M/src/expressions.jl:137 [inlined]\n  [4] getproperty(ids::IMASdd.equilibrium__time_slice___boundary{Float64}, field::Symbol; to_cocos::Int64)\n    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/data.jl:362\n  [5] getproperty\n    @ ~/.julia/packages/IMASdd/Iu85M/src/data.jl:343 [inlined]\n  [6] #1056#1057\n    @ ~/.julia/packages/IMAS/GNA9N/src/expressions/dynamic.jl:269 [inlined]\n  [7] exec_expression_with_ancestor_args(ids::IMASdd.IDS, field::Symbol, func::IMAS.var\"#1058#1059\", throw_on_missing::Bool)\n    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/expressions.jl:114\n  [8] exec_expression_with_ancestor_args(ids::IMASdd.IDS, field::Symbol; throw_on_missing::Bool)\n    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/expressions.jl:179\n  [9] exec_expression_with_ancestor_args\n    @ ~/.julia/packages/IMASdd/Iu85M/src/expressions.jl:137 [inlined]\n [10] getproperty(ids::IMASdd.equilibrium__time_slice___boundary{Float64}, field::Symbol; to_cocos::Int64)\n    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/data.jl:362\n [11] getproperty(ids::IMASdd.equilibrium__time_slice___boundary{Float64}, field::Symbol)\n    @ IMASdd ~/.julia/packages/IMASdd/Iu85M/src/data.jl:343\n [12] top-level scope\n    @ ~/test_nt.jl:65\n [13] include(mod::Module, _path::String)\n    @ Base ./Base.jl:306\n [14] exec_options(opts::Base.JLOptions)\n    @ Base ./client.jl:317\n [15] _start()\n    @ Base ./client.jl:550")
+Pfus: NaN W = NaN MW
+Paux: NaN W = NaN MW
+
+Could not read profiles: FieldError(IMASdd.IDSvector{IMASdd.core_profiles__profiles_1d{Float64}}, :electrons)
+
+→ Full key-numbers digest:
+------------------------------------------------------------
+GEOMETRY                               EQUILIBRIUM                            TEMPERATURES                           
+───────────────────────────────────    ───────────────────────────────────    ───────────────────────────────────    
+R0 → 4.9 [m]                           B0 → 4.7 [T]                           Te0 → 19.9 [keV]                       
+a → 1.37 [m]                           ip → 7.18 [MA]                         Ti0 → 16.5 [keV]                       
+1/ϵ → 3.57                             q95 → NaN                              <Te> → 6.29 [keV]                      
+κ → 1.85                               <Bpol> → 0.704 [T]                     <Ti> → 5.27 [keV]                      
+δ → -0.404                             βpol_MHD → NaN                         Te0/<Te> → 3.17                        
+ζ → -0.0267                            βtor_MHD → NaN                         Ti0/<Ti> → 3.14                        
+Volume → NaN [m³]                      βn_MHD → NaN                                                                  
+Surface → NaN [m²]                                                                                                   
+                                                                                                                     
+DENSITIES                              PRESSURES                              TRANSPORT                              
+───────────────────────────────────    ───────────────────────────────────    ───────────────────────────────────    
+ne0 → 1.35e+20 [m⁻³]                   P0 → 1.38 [MPa]                        τe → Inf [s]                           
+ne_ped → 1.07e+20 [m⁻³]                <P> → 0.457 [MPa]                      τe_exp → 0.538 [s]                     
+ne_line → NaN [m⁻³]                    P0/<P> → 3.03                          H98y2 → NaN                            
+<ne> → 1.22e+20 [m⁻³]                  βn → 4.67                              H98y2_exp → NaN                        
+ne0/<ne> → 1.11                        βn_th → 2.33                           Hds03 → NaN                            
+fGW → NaN                                                                     Hds03_exp → NaN                        
+zeff_ped → 1.5                                                                τα_thermalization → 0.658 [s]          
+<zeff> → 1.5                                                                  τα_slowing_down → 0.741 [s]            
+impurities → DT Kr83 He4                                                                                             
+                                                                                                                     
+SOURCES                                EXHAUST                                CURRENTS                               
+───────────────────────────────────    ───────────────────────────────────    ───────────────────────────────────    
+Pec → 51.9 [MW]                        Psol → 1e-06 [MW]                      ip_bs_aux_ohm → NaN [MA]               
+rho0_ec → 0.14 [MW]                    PLH → Inf [MW]                         ip_ni → NaN [MA]                       
+Pnbi → NaN [MW]                        Bpol_omp → NaN [T]                     ip_bs → NaN [MA]                       
+Enbi1 → NaN [MeV]                      λq → NaN [mm]                          ip_aux → NaN [MA]                      
+Pic → NaN [MW]                         qpol → NaN [MW/m²]                     ip_ohm → NaN [MA]                      
+Plh → NaN [MW]                         qpar → NaN [MW/m²]                     ejima → 0.4                            
+Paux_tot → 51.9 [MW]                   P/R0 → 2.04e-07 [MW/m]                 flattop → NaN [Hours]                  
+Pα → 39.8 [MW]                         PB/R0 → 9.59e-07 [MW T/m]                                                     
+Pohm → NaN [MW]                        PBp/R0 → 1.44e-07 [MW T/m]                                                    
+Pheat → NaN [MW]                       PBϵ/R0q95 → NaN [MW T/m]                                                      
+Prad_tot → -619 [MW]                   neutrons_peak → NaN [MW/m²]                                                   
+                                                                                                                     
+BOP                                    BUILD                                  COSTING                                
+───────────────────────────────────    ───────────────────────────────────    ───────────────────────────────────    
+Pfusion → 199 [MW]                     PF_material → nb3sn                    capital_cost → NaN [$B]                
+Qfusion → 3.83                         TF_material → rebco                    levelized_CoE → NaN [$/kWh]            
+thermal_cycle_type → rankine           OH_material → rebco                    TF_of_total → NaN [%]                  
+thermal_efficiency_plant → NaN [%]     TF_max_b → NaN [T]                     BOP_of_total → NaN [%]                 
+thermal_efficiency_cycle → NaN [%]     OH_max_b → NaN [T]                     blanket_of_total → NaN [%]             
+power_electric_generated → NaN [MW]    TF_j_margin → NaN                      cryostat_of_total → NaN [%]            
+Pelectric_net → NaN [MW]               OH_j_margin → NaN                                                             
+Qplant → NaN                           TF_stress_margin → NaN                                                        
+TBR → NaN                              OH_stress_margin → NaN                                                        
+                                                                                                                     
+@ time = 0.0 [s]
+​
