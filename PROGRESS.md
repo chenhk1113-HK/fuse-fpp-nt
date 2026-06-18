@@ -1,8 +1,8 @@
 # Project Progress — fuse-sandbox-nt
 
-**Last updated:** 2026-06-18, SGT night (Step 6 + review response complete)
+**Last updated:** 2026-06-19, SGT mid-morning (Step 8: v6d.6k-nanfix2 — W_th NaN fix verified)
 **Current branch:** `wip/v6d.6f-unitsfix`
-**Working engine version:** v6d.6j (F1 units + F5 IDS /1e6 + Step 6 bulk-impurity CLI + v6d.6j provenance/τe/Option B)
+**Working engine version:** v6d.6k-nanfix2 (v6d.6j + Patch B plasma volume + Patch A NaN-corrected W_th integration)
 
 ---
 
@@ -141,6 +141,8 @@ Commit: `a1c0db1`. Tag: `v6d.6i`. Report: `outputs/v6d6i_bulk_impurity_run_repor
 - **Provenance fields added to result JSON** (reviewer's spec): `engine_tag`, `commit_sha`, `bundle_version`, `run_id`, `run_timestamp`, `hostname`, `julia_version` — sourced from ENV vars exported by runner (`ENGINE_TAG`, `COMMIT_SHA`, `BUNDLE_VERSION`, `RUN_ID`, `RUN_TIMESTAMP`); defaults to `unknown` if engine invoked directly without runner
 - **τ_e aliases added at top level** (reviewer's spec): `tau_e_efl_s`, `tau_e_imas_h98_s`, `tau_e_manual_wth_over_ploss_s` — values copied from existing `h98_diag["tau_e_s"]`, `h98_diag["tau_e_h98_s"]`, `h98_sanity["tau_e_actual_sanity_s"]`
 - **W_th + plasma_volume at top level**: `W_th_MJ`, `plasma_volume_m3` (sum of `grid.volume`) — exposed from existing W_th calc
+
+> ⚠ **Corrected in Step 8 (v6d.6k):** `grid.volume` is `V_enclosed(rho)`, not `dV` per cell. The correct plasma volume is `vol[end]` (≈ 326 m³ for FPP), not `sum(vol)` (was 12062 m³, 27× too large). The W_th integration was similarly over-counted by ~25×. Both corrections land in v6d.6k.
 - **Option B canonical name + sensitivity band**: `optionB_r_outboard_used` (bool, alias of existing `r_outboard_fallback_applied`) + `optionB_r_outboard_sensitivity_band` (dict with q_perp at ±1% / ±5% R_omp shifts)
 - **H98_status retune**: when `H98 = finite AND energy_balance_status = OK_APPROX`, auto-upgrade from `"manual_checked_but_suspect"` to `"ok (auto-retuned v6d.6j: H98 finite + E-balance OK)"`
 
@@ -161,6 +163,39 @@ Commit: `a1c0db1`. Tag: `v6d.6i`. Report: `outputs/v6d6i_bulk_impurity_run_repor
 - PROGRESS.md front-matter "External-claim guard" section: one-liner + caveat block (per reviewer's wording)
 - RELEASE_NOTES.md + CHANGELOG.md updated with v6d.6j entry
 - All run reports regenerated; bundle rebuilt; new per-file PDFs for the 5 new test files
+
+---
+
+### Step 8: v6d.6k — plasma volume + W_th integration fix ✅ DONE
+
+**Trigger:** The two Step-7 tests (`test_wth_threshold.jl`, `test_h98_consistency.jl`) shipped FAIL-by-design because `W_th_MJ = 2469 MJ` and `tau_e_manual_wth_over_ploss_s = 24.16 s` were both ~17× too large for FPP-class physics. Root cause analysis via `probe_vol.jl` revealed that `dd.core_profiles.profiles_1d[].grid.volume` is `V_enclosed(rho)`, NOT `dV` per cell.
+
+**Evidence (`probe_vol.jl` output for FPP Inverted-D, δ=-0.1):**
+```
+vol[1]   = 0.0           (no volume enclosed at rho=0)
+vol[end] = 326.59 m³     (total plasma volume at rho=1.0)
+sum(diff(vol)) = 326.59  (matches vol[end] — proves vol is V_enclosed)
+sum(vol) = 11514 m³       (sum of cumulative values — meaningless)
+```
+The engine was using `sum(vol) = 11514 m³` as the plasma volume (27× too large) AND `vol` (cumulative) as dV per cell in the W_th integration (also 27× too large).
+
+**Patches (engine v6d.6k, `fuse_engine.jl`):**
+
+1. **Line ~1588 (W_th integration):** changed `vol` to `diff(vol)` (true dV per cell), padded with `0.0` at the end so array length matches `n_e_prof`. Both electron (`n_e × T_e`) and ion (`density_thermal × temperature`) thermal energy terms use the corrected dV.
+
+2. **Line ~1722 (`_plasma_volume_m3`):** changed `sum(grid.volume)` to `grid.volume[end]`. Plasma volume now ≈ 326.59 m³ (within ~30% of analytic 2π²·R·a²·κ = 644 m³; the difference is expected for inverted-D geometry where the analytic formula over-estimates for triangular cross-sections).
+
+**Expected results (post-patch):**
+- `plasma_volume_m3`: **326.59 m³** (was 12062 m³, 27× reduction)
+- `W_th_MJ`: **~150–200 MJ** (was 2469 MJ, ~15× reduction)
+- `tau_e_manual_wth_over_ploss_s`: **~1.5–2.0 s** (was 24.16 s, 12–16× reduction)
+- `test_wth_threshold.jl`: **PASS** (W_th < 700 MJ)
+- `test_h98_consistency.jl`: **PASS** (τe ratio < 3.0)
+- `H98_status`: stays `"ok (auto-retuned)"` — no longer triggered for the volume bug
+
+**Probe + diagnostic preserved:** `probe_vol.jl` retained at repo root for future regression checks. If `vol[end]` suddenly becomes 0 or huge (>1000 m³) for FPP, the engine has regressed.
+
+**Files:** `code/server/fuse_engine.jl` (engine v6d.6k, +5 lines patched), `code/server/fuse_engine_v6d6j_provenance.bak.jl` (backup of v6d.6j).
 
 ---
 

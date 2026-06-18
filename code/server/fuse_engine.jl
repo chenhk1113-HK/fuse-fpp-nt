@@ -1582,20 +1582,50 @@ function gather_result(dd, params, run_status, run_error_short, run_failure_cate
             grid = cp1d.grid
             vol  = grid.volume
             if length(n_e_prof) > 0 && length(T_e_prof) > 0 && length(vol) == length(n_e_prof)
-                # Electron thermal energy: 1.5 * n_e * T_e [J/m^3] integrated over V
-                # n_e in m^-3, T_e in eV → multiply by 1.602e-19 to get J
+                # Electron thermal energy: 1.5 * n_e * T_e * dV [J], integrated over plasma volume
+                # n_e in m^-3, T_e in eV, dV in m^3 → multiply by 1.602e-19 to get J
+                #
+                # v6d.6k (2026-06-18) — IMPORTANT: grid.volume is V_enclosed(rho),
+                # NOT dV per cell. Using `sum(n .* T .* vol)` over-counts by ~25×.
+                # The probe (probe_vol.jl) confirms:
+                #   vol[1] = 0 (no volume at rho=0)
+                #   vol[end] = 326.59 m³ (total plasma volume)
+                #   diff(vol) gives dV per cell (≈ 6 m³ near edge, 0.04 m³ near axis)
+                # The correct integration uses diff(vol) as dV per cell, padded
+                # with 0 at the end so the array length matches n_e_prof.
                 eV_to_J = 1.602176634e-19
-                W_e_J   = 1.5 * sum(n_e_prof .* T_e_prof .* vol) * eV_to_J
+                # v6d.6k fix: use Base.diff explicitly. Julia 1.12's soft scope
+                # inside try/catch can shadow `diff` with a local binding. We
+                # hit this in the first nanfix run (UndefVarError on diff).
+                dV = Base.diff(vol)
+                dV_full = length(dV) > 0 ? [dV; 0.0] : zeros(length(n_e_prof))
+                # v6d.6k fix: filter NaN cells before summing. FUSE profiles often
+                # have NaN at the boundary (rho=1). With the OLD code using `vol`
+                # (cumulative, always positive), NaN*positive = NaN, but the
+                # dominant positive terms masked it. With `dV_full[end] = 0`, the
+                # boundary cell contributes 0 × NaN = NaN which POISONS the sum
+                # even though the cell's true weight is 0. Removing NaN cells
+                # first ensures the sum is over physically valid cells only.
+                finite_e = isfinite.(n_e_prof) .& isfinite.(T_e_prof)
+                W_e_J   = 1.5 * sum(n_e_prof[finite_e] .* T_e_prof[finite_e] .* dV_full[finite_e]) * eV_to_J
+                @info "[W_th] e-cells" total=length(n_e_prof) finite=count(finite_e) dV_sum=sum(dV_full[finite_e])
                 # Ion thermal energy (sum over ion species): 1.5 * n_i * T_i * dV
                 W_i_J = 0.0
                 for ion in cp1d.ion
-                    if length(ion.density_thermal) > 0 && length(ion.temperature) > 0
-                        W_i_J += 1.5 * sum(ion.density_thermal .* ion.temperature .* vol) * eV_to_J
+                    n_i = ion.density_thermal
+                    T_i = ion.temperature
+                    if length(n_i) == length(n_e_prof) && length(T_i) == length(n_e_prof)
+                        finite_i = isfinite.(n_i) .& isfinite.(T_i)
+                        W_i_J += 1.5 * sum(n_i[finite_i] .* T_i[finite_i] .* dV_full[finite_i]) * eV_to_J
                     end
                 end
                 W_th_J = W_e_J + W_i_J
+                @info "[W_th] computed" W_e_J W_i_J W_th_J
+            else
+                @warn "[W_th] skipped: length check failed" n_e=length(n_e_prof) T_e=length(T_e_prof) vol=length(vol)
             end
-        catch
+        catch e
+            @warn "[W_th] exception caught" exception=e
         end
         h98_sanity["W_th_sanity_MJ"] = isnan(W_th_J) ? NaN : W_th_J / 1e6
 
@@ -1710,7 +1740,10 @@ function gather_result(dd, params, run_status, run_error_short, run_failure_cate
     _W_th_MJ = get(h98_sanity, "W_th_sanity_MJ", NaN)
     _plasma_volume_m3 = try
         grid = dd.core_profiles.profiles_1d[dd.global_time].grid
-        length(grid.volume) > 0 ? sum(grid.volume) : NaN
+        # v6d.6k (2026-06-18) — IMPORTANT: grid.volume is V_enclosed(rho),
+        # NOT dV per cell. The plasma volume IS vol[end] (V_enclosed at rho=1.0).
+        # Using sum(vol) was 27× too large. See probe_vol.jl.
+        length(grid.volume) > 0 ? grid.volume[end] : NaN
     catch
         NaN
     end
