@@ -1065,6 +1065,7 @@ function gather_result(dd, params, run_status, run_error_short, run_failure_cate
     # downstream consumers know what units each field is in.
     q_rad_MWm2 = NaN              # radiation heat flux (MW/m²) — KEY impurity indicator
     q_parallel_omp_MWm2 = NaN     # SOL parallel heat flux (MW/m²)
+    q_poloidal_omp_MWm2 = NaN     # SOL poloidal heat flux at outer midplane (MW/m²)
     q_parallel_target_MWm2 = NaN  # heat flux arriving at target (MW/m²)
     q_rad_to_target_MWm2 = NaN    # radiation contribution (MW/m²; q_rad² semantics in slcoupled)
     zeff_up = NaN                 # effective Z at the upstream
@@ -1120,18 +1121,27 @@ function gather_result(dd, params, run_status, run_error_short, run_failure_cate
                     if isnan(q_rad_MWm2); q_rad_MWm2 = float(v) / 1e6; end  # W/m² → MW/m²
                 end
             end
-            # q_parallel_omp — RAW is already in MW/m² (NOT W/m²). Do not /1e6.
+            # q_parallel_omp — RAW is in W/m² (same units as q_rad). Divide by 1e6.
+            # See LengyelHeatFluxModel.jl:161 (summary() prints as r.q_parallel_omp/1e6).
+            # v6d.6e→v6d.6f: was "already MW/m²" — wrong, caused 1e6× overestimate.
             if hasproperty(res, :q_parallel_omp)
                 v = try; getfield(res, :q_parallel_omp); catch; NaN; end
                 if v isa Number && !isnan(v)
-                    if isnan(q_parallel_omp_MWm2); q_parallel_omp_MWm2 = float(v); end  # already MW/m²
+                    if isnan(q_parallel_omp_MWm2); q_parallel_omp_MWm2 = float(v) / 1e6; end  # W/m² → MW/m²
                 end
             end
-            # q_parallel_target (unprojected) — RAW is already in MW/m²
+            # q_parallel_target (unprojected) — RAW is in W/m². Divide by 1e6.
             if hasproperty(res, :q_parallel_target_unprojected)
                 v = try; getfield(res, :q_parallel_target_unprojected); catch; NaN; end
                 if v isa Number && !isnan(v)
-                    if isnan(q_parallel_target_MWm2); q_parallel_target_MWm2 = float(v); end  # already MW/m²
+                    if isnan(q_parallel_target_MWm2); q_parallel_target_MWm2 = float(v) / 1e6; end  # W/m² → MW/m²
+                end
+            end
+            # q_poloidal_omp — RAW is in W/m². Divide by 1e6.
+            if hasproperty(res, :q_poloidal_omp)
+                v = try; getfield(res, :q_poloidal_omp); catch; NaN; end
+                if v isa Number && !isnan(v)
+                    if isnan(q_poloidal_omp_MWm2); q_poloidal_omp_MWm2 = float(v) / 1e6; end  # W/m² → MW/m²
                 end
             end
             if hasproperty(res, :λ_target)
@@ -1782,16 +1792,19 @@ function gather_result(dd, params, run_status, run_error_short, run_failure_cate
         # v6d.2 (2026-06-16) — units note. BoundaryPlasmaModels wMW3T
         # LengyelModelResults / StangebyModelResults have mixed internal units:
         #   q_rad is in W/m² (raw; engine divides by 1e6 to expose in MW/m²)
-        #   q_parallel_omp, q_poloidal_omp, q_parallel_target_*, q_perp_target*,
-        #   q_perp_target_spread are in MW/m² (raw; engine reads as-is)
-        # v6 and v6c/v6d.0/v6d.1 had q_parallel_omp_MWm2 = raw / 1e6 which made
-        # the top-level field 1e6× too small. v6d.2 fixed this; the top-level
-        # fields below are now all in MW/m².
+        #   q_rad, q_parallel_omp, q_poloidal_omp, q_parallel_target_*,
+        #   q_perp_target*, q_perp_target_spread are all in W/m² in the model
+        #   (LengyelHeatFluxModel.jl:160-166 and StangebyHeatFluxModel.jl:150-156
+        #   both print via r.q_X / 1e6 to display as MW/m²).
+        # v6d.6e claimed "raw is already MW/m²" for q_parallel_omp_MWm2 and
+        # q_parallel_target_MWm2 — that was wrong, the model returns W/m².
+        # v6d.6f fix: divide by 1e6 for ALL of them, same as q_rad.
         "units_note" => Dict{String, String}(
             "q_rad_MWm2"            => "MW/m² (engine did raw/1e6 from W/m²)",
-            "q_parallel_omp_MWm2"   => "MW/m² (raw is already MW/m², no conversion)",
-            "q_parallel_target_MWm2"=> "MW/m² (raw is already MW/m², no conversion)",
-            "q_rad_to_target_MWm2"  => "MW/m² (raw is already MW/m², no conversion)",
+            "q_parallel_omp_MWm2"   => "MW/m² (engine did raw/1e6 from W/m²)",
+            "q_poloidal_omp_MWm2"   => "MW/m² (engine did raw/1e6 from W/m²)",
+            "q_parallel_target_MWm2"=> "MW/m² (engine did raw/1e6 from W/m²)",
+            "q_rad_to_target_MWm2"  => "MW/m² (engine did raw/1e6 from W/m²)",
             "zeff_up"               => "dimensionless",
             "lambda_target_m"       => "m",
             "f_pol_projection"      => "dimensionless (flux expansion poloidal factor)",
@@ -1804,6 +1817,7 @@ function gather_result(dd, params, run_status, run_error_short, run_failure_cate
         ),
         "q_rad_MWm2"            => q_rad_MWm2,            # radiation heat flux (MW/m²) — KEY impurity indicator
         "q_parallel_omp_MWm2"   => q_parallel_omp_MWm2,   # SOL parallel heat flux (MW/m²)
+        "q_poloidal_omp_MWm2"   => q_poloidal_omp_MWm2,   # SOL poloidal heat flux at OMP (MW/m²) — v6d.6f
         "q_parallel_target_MWm2"=> q_parallel_target_MWm2, # heat flux arriving at target (MW/m²)
         "q_rad_to_target_MWm2"  => q_rad_to_target_MWm2,  # radiation contribution (q_rad² in slcoupled)
         "zeff_up"               => zeff_up,                # Z_eff at upstream
