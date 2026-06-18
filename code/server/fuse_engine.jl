@@ -829,12 +829,14 @@ function gather_result(dd, params, run_status, run_error_short, run_failure_cate
                 # All target.<field> are populated via @ddtime(target.<field>.data = ...)
                 # — that's an IDSRealArray; scalar lives at .data[1]. See FUSE
                 # divertors_actor.jl lines 137-155.
-                q_perp   = try; tgt.power_flux_peak.data[1]; catch; NaN; end
-                q_surf   = try; tgt.power_flux_peak_surface.data[1]; catch; NaN; end
-                P_inc    = try; tgt.power_incident.data[1]; catch; NaN; end
+                # v6d.6h: FUSE writes RAW W/m² (q_perp), W (P_inc, P_cond) to IDS;
+                # engine fields are named _MWm2 / _MW, so divide by 1e6 here.
+                q_perp   = try; tgt.power_flux_peak.data[1] / 1e6; catch; NaN; end
+                q_surf   = try; tgt.power_flux_peak_surface.data[1] / 1e6; catch; NaN; end
+                P_inc    = try; tgt.power_incident.data[1] / 1e6; catch; NaN; end
                 wetted   = try; tgt.wetted_area.data[1]; catch; NaN; end
                 lam_q_m  = try; tgt.two_point_model[].sol_heat_decay_length; catch; NaN; end
-                P_cond   = try; tgt.power_conducted.data[1]; catch; NaN; end
+                P_cond   = try; tgt.power_conducted.data[1] / 1e6; catch; NaN; end
                 R_strike = try; tgt.strike_point.r; catch; NaN; end
                 Z_strike = try; tgt.strike_point.z; catch; NaN; end
                 # Incidence angle: FUSE's divertors_actor stores the field-line
