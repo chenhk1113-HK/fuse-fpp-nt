@@ -19,6 +19,7 @@ Fix the FPP/FUSE Lengyel model "over-detached" false-positive for seeded cases. 
 | Phase 1: julia-mcp MCP server (Tier 1+2) | ✅ Shipped v0.3.0 (commits 8fa9d16, 0756f4e, 6b4d6e9, 57805ed) |
 | Phase 2: FPP engine fixes (F1, F2, strike_index) | ✅ All applied; F3 reverted (redundant) |
 | Phase 3: 3-case NT Lengyel validation suite | ✅ **COMPLETE** — Steps 4/5/6 all done, all 3 cases pass |
+| **Phase 3.5**: v1.0.0 bundle packaging | ✅ **COMPLETE** — `outputs/v1.0.0/` (47 files, 472 KB) + zip (156 KB) + release PDF (25 KB, 9 sections) |
 | Phase 4: GitHub push (when user authorizes) | ⏸ Not started |
 
 ---
