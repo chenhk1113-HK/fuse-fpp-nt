@@ -38,7 +38,7 @@ OUT_PDF = f"{WSL_BASE}/v1_0_0_combined.pdf"
 SECTIONS = []  # list of (category, label, pdf_path, page_count)
 
 # 1. Release summary
-release_pdf = f"{WSL_BASE}/FPP_FUSE_LengyelV1_0_0_Bundle_20260618.pdf"
+release_pdf = f"{WSL_BASE}/FPP_FUSE_LengyelV1_0_0_Bundle_20260619.pdf"
 SECTIONS.append((
     "Release Summary",
     "Release summary — TL;DR, headline numbers, validation tables, versioning, reproducibility",

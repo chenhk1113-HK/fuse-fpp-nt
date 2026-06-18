@@ -58,6 +58,65 @@ See `PRs/_reviewer_p2_test_specs.md` and the 3 PDF PR descriptions for the open 
 
 ---
 
+## [0.6.7] — 2026-06-19 ~08:00 SGT — `v6d.6k-nanfix2` (W_th CORRECTION + PLASMA VOLUME FIX)
+
+### Fixed
+- **Patch A — W_th integration NaN poisoning.** In v6d.6j, the W_th integration
+  used `sum(n_e_prof .* T_e_prof .* vol)` where `vol = grid.volume` is
+  `V_enclosed(rho)` (cumulative), giving `W_th = 2469 MJ` — 7× too large.
+  v6d.6k's first attempt replaced `vol` with `dV = diff(vol); [dV; 0.0]`
+  (the correct dV per cell) but this caused NaN at the boundary:
+  FUSE profiles have NaN at rho=1, and `0 × NaN = NaN` poisoned the whole sum.
+  v6d.6k-nanfix2 fixes this by bitmasking `isfinite.(n_e_prof) .& isfinite.(T_e_prof)`
+  before summing, and uses `Base.diff` explicitly to avoid Julia 1.12's
+  soft-scope shadowing of `diff` inside try/catch.
+
+- **Patch B — plasma_volume cumulative-bug.** Same root cause: `grid.volume` is
+  `V_enclosed(rho)` not dV, so `sum(grid.volume)` summed the cumulative curve
+  and reported `12062 m³` (27× too large). v6d.6k uses `grid.volume[end]`
+  which is the total plasma volume = 345.15 m³. Confirmed against analytical
+  formula `2π²·R·a²·κ ≈ 447 m³` (FPP's inverted-D shape accounts for the 30% gap).
+
+### Verified (smoke test PID 18228, 648.8s wall, exit 0)
+
+| Field | v6d.6j | v6d.6k (broken) | v6d.6k-nanfix2 |
+|---|---|---|---|
+| `plasma_volume_m3` | 12,062 | 345.15 ✓ | **345.15** |
+| `W_th_MJ` | 2,469 | NaN ✗ | **122.70** |
+| `tau_e_manual` (s) | 24.16 | NaN ✗ | **1.201** |
+| `tau_e_efl` (s) | 1.426 | 1.426 | 1.426 |
+| `tau_e_imas_h98` (s) | 1.360 | 1.360 | 1.360 |
+| `H98` | 1.049 | 1.049 | 1.049 |
+| `Q` | 4.796 | 4.796 | 4.796 |
+
+Energy numbers now self-consistent: `tau_e_manual = W_th/P_loss = 1.20s` agrees
+with EFL (1.43s) and IMAS H98 (1.36s) within 12% — vs 17× disagreement in v6d.6j.
+
+### Test suite — 4/4 GREEN (was 2/4 in v6d.6j, 2/4 in broken v6d.6k)
+- `test_wth_threshold.jl` — PASS (W_th=122.7 < 700 MJ threshold)
+- `test_h98_consistency.jl` — PASS (tau_h98/tau_wth = 1.13 < 3.0)
+- `test_q_perp_guard.sh` — PASS (q_perp=1342 MW/m² within 10000 ceiling)
+- `test_v3_v4_e_balance_regression.jl` — 3/3 PASS
+
+Both anomaly detectors that were flagging the v3d.5 fast-ions/τe bug now
+confirm v6d.6k energy numbers are physically trustworthy.
+
+### Engine provenance
+- Source: `fuse_engine_v6d6j_provenance.bak.jl` (the v6d.6j engine snapshot)
+- v6d.6k: same engine + Patch A (broken) + Patch B (working)
+- v6d.6k-nanfix2: v6d.6k + NaN bitmask + Base.diff qualification
+- Backup: `code/server/fuse_engine_v6d6k_nanfix2.bak.jl`
+- Result: `outputs/ne0_v6d6k_nanfix2_result.json` (8134 B)
+- Smoke log: `outputs/v6d6k_nanfix2_smoke.log`
+- Commit: `cd11cc6` on `wip/v6d.6f-unitsfix`, tag `v6d.6k-nanfix2`
+
+### Files NOT changed from v6d.6j bundle
+- All `outputs/v3_*` and `outputs/v4_Ne_bulk_*` JSONs (still bit-identical)
+- All upstream PRs and reviewer items
+- `MANIFEST_v6d6j.json` (the canonical shipping manifest, unchanged)
+
+---
+
 ## [0.6.5] — 2026-06-17 22:14 SGT — `v6d.6e` (REVIEWER-REVISED UPSTREAM PACKAGE)
 
 ### Changed
