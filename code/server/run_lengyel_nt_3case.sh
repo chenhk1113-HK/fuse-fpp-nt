@@ -1,13 +1,25 @@
 #!/bin/bash
-# v6 — 3-case V4 suite with v6 engine (digest skipped, gather_result() hoisted).
-# Confirms model-specific fields land in the JSON for unseeded, Ne 2%, Ar 0.5%.
-# Output: /tmp/fuse_result_v6_*.json + engine logs.
+# Canonical 3-case Lengyel/NT suite for FPP-style negative-triangularity machines.
+#
+# Scope (per user direction 2026-06-18):
+#   - Shape:  Negative Triangularity only (delta < 0)
+#   - Model:  Lengyel only (Stangeby abandoned — does not respond to impurity in BPM wMW3T)
+#   - Cases:  3 (unseeded, Ne 2%, Ar 0.5%)
+#
+# Inputs: B0=4.7T, Ip=8.0MA, kappa=1.85, delta=-0.1, Paux=90MW, NT-H98=1.25
+# Engine: code/server/fuse_engine.jl (current checkout — v6d.6f on wip branch has F1+F3 patches)
+# Output: <TS>_LENGYEL_NT_3case/ in $OUT_BASE
+# Server: fuse_server on 127.0.0.1:8080 (consumes /tmp/fuse_result.json)
+#
+# Usage:
+#   bash code/server/run_lengyel_nt_3case.sh
+#   OUT_BASE=/some/path bash code/server/run_lengyel_nt_3case.sh
 set -e
 cd /home/lamkuenai
-ENGINE=/home/lamkuenai/fuse_engine_v6.jl
+ENGINE="/mnt/c/Users/lamkuenai/projects/fuse-sandbox-nt/code/server/fuse_engine.jl"
 OUT_BASE=/mnt/c/Users/lamkuenai/projects/fuse-sandbox-nt/outputs
 TS=$(date -u +%Y%m%d_%H%M%S)
-WSL_OUT_BASE="${OUT_BASE}/${TS}_LENGYEL_v6_3case"
+WSL_OUT_BASE="${OUT_BASE}/${TS}_LENGYEL_NT_3case"
 mkdir -p "$WSL_OUT_BASE"
 
 run_case() {
