@@ -47,8 +47,10 @@ with zipfile.ZipFile(ZIP_PATH) as z:
             continue
         raw = z.read(info)
         rel = info.filename
-        if rel.startswith('v1.0.0/'):
-            rel = rel[7:]
+        # Keep the v1.0.0/ prefix so combine_pdfs.py can group by directory:
+        # v1.0.0__code__fuse_engine.jl.pdf → parts = [v1.0.0, code, fuse_engine.jl.pdf]
+        # Without prefix: code__fuse_engine.jl.pdf → parts = [code, fuse_engine.jl.pdf] (no v1.0.0)
+        # The skip list below handles the self-referencing PDF stubs.
         file_entries.append({
             'rel': rel,
             'raw': raw,
