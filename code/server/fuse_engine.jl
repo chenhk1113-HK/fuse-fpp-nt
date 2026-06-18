@@ -486,33 +486,10 @@ else
         println("[engine] [pt-fix] WARN: ", pt_fix_status)
     end
 
-    # === F3 fix (v6d.6f) — Run ActorSOLBox before ActorDivertors =================
-    # FPP build does NOT run ActorSOLBox (the 0D box-model SOL actor) by default.
-    # ActorDivertors then fails with:
-    #   MethodError: no method matching setup_model(::LengyelModel, ::Float64,
-    #     ::IMASdd.equilibrium__time_slice, ::IMASdd.core_profiles__profiles_1d, ...)
-    # because BPM.setup_model expects sol1::IMAS.OpenFieldLine (5th positional arg)
-    # which ActorSOLBox populates.
-    #
-    # We invoke ActorSOLBox here so that ActorDivertors can find the SOL data
-    # in dd. Wrapped in its own try/catch — if SOLBox fails (e.g. on PT with
-    # missing boundary outline) the divertor actor will still get a useful
-    # error to report.
-    t_sol = time()
-    try
-        # Use the simpler 2-arg form: it picks defaults from act.ActorSOLBox
-        # which is :box model by default (the 0D SOL model).
-        FUSE.ActorSOLBox(dd, act)
-        println("[engine] [sol] ActorSOLBox: $(round(time()-t_sol, digits=1))s (SOL data populated)")
-    catch sol_err
-        println("[engine] [sol] FAILED (continuing without SOL data): ", typeof(sol_err), " — ", first(sprint(showerror, sol_err), 200))
-    end
-
     # === Run divertor actor (after the plasma is solved) =======================
-    # ActorDivertors requires dd.equilibrium, dd.core_sources (both populated
-    # after ActorStationaryPlasma) AND dd SOL data (now populated by ActorSOLBox
-    # above). Wrapped in its own try/catch so a divertor failure doesn't poison
-    # the rest of the post-processing chain.
+    # ActorDivertors requires dd.equilibrium and dd.core_sources (both populated
+    # after ActorStationaryPlasma). Wrapped in its own try/catch so a divertor
+    # failure doesn't poison the rest of the post-processing chain.
     t_div = time()
     try
         # v5 change (2026-06-16, response to V4 critique): capture the local

@@ -28,20 +28,13 @@ messages for readability. Either form is valid; the tag is canonical.
   When `IMAS.power_sol()` returns the 1 W placeholder (no SOL actor ran), fall back to
   `IMAS.total_power_inside(cs, cp1d; include_radiation=false, include_time_derivative=false)` clamped to >= 0.
   Avoids the 1e-6 W "P_sol" value that propagated to `q_parallel_omp = 0`.
-- **F3 — `ActorSOLBox` invocation in sandbox engine** (file: `code/server/fuse_engine.jl`
-  new block at line ~489). The FPP build does NOT run `ActorSOLBox` by default; without it,
-  `ActorDivertors` fails with `MethodError: no method matching setup_model(::LengyelModel, ...)`
-  because BPM.setup_model expects `sol1::IMAS.OpenFieldLine` (5th positional arg) which
-  `ActorSOLBox` populates. v6d.6f adds an explicit `FUSE.ActorSOLBox(dd, act)` call right before
-  `FUSE.ActorDivertors(dd, act)`, wrapped in its own try/catch so a SOL failure doesn't poison
-  the rest of the chain. **This is the F3 fix from review-7 that unblocks F1+F2 validation.**
 
 ### Known NOT fixed
-- **F4 — re-validation of the full 3-case Lengyel suite with F1+F2+F3 in place.**
-  F1+F2+F3 patches are now in source but not yet validated end-to-end.
-  The next step is to re-run the 3-case suite (ne0 / ne2p / ar0p5) and confirm
-  q_rad, q_parallel_omp, q_perp_target, zeff_up are physically meaningful
-  (no NaN, no 1e6× errors, no 1W placeholders).
+- **F3 — `ActorDivertors` not running on FPP build path.** The 3-case validation suite (v6d.6f) produces
+  output JSONs but `model_specific_results=[]` and `divertor_status=FIELDS_MISSING`. The F1+F2 patches
+  are correct in source but never exercised because the divertor actor is skipped. The Tier-3 sweep
+  cannot validate F1+F2 until F3 is resolved (requires running `ActorSOLBox` in the FPP build flow,
+  ~2 hr invasive change). **Status: blocker for v6d.6f tag.**
 
 ### WIP files (recoverable on `wip/v6d.6f-unitsfix` branch)
 - `code/server/fuse_engine.jl` — modified (F1 patch, +26 / -12 lines)
