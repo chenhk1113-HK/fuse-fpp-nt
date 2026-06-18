@@ -28,6 +28,7 @@ function parse_args()
         :divertor_model => :slcoupled,  # SOL boundary model: :slcoupled (default), :lengyel, :stangeby
         :ne_fraction    => 0.0,    # neon (impurity) fraction in core, 0.0 = pure D-T
         :ar_fraction    => 0.0,    # argon (impurity) fraction in core
+        :bulk_impurity  => missing, # override FPP default :Kr (:Ne/:Ar/:W/:Be). missing = use FPP default
         :heat_spread    => 1.0,    # heat flux expansion factor in private flux region
         :output_dir     => "",     # Windows-side mirror dir (e.g. /mnt/c/Users/.../outputs/<run>). Empty = no mirror.
     )
@@ -52,6 +53,7 @@ function parse_args()
             elseif a == "--divertor-model";  out[:divertor_model]  = Symbol(args[i+1]); i += 1
             elseif a == "--ne-fraction";     out[:ne_fraction]     = parse(Float64, args[i+1]); i += 1
             elseif a == "--ar-fraction";     out[:ar_fraction]     = parse(Float64, args[i+1]); i += 1
+            elseif a == "--bulk-impurity";   out[:bulk_impurity]   = Symbol(args[i+1]); i += 1
             elseif a == "--heat-spread";     out[:heat_spread]     = parse(Float64, args[i+1]); i += 1
             elseif a == "--output-dir";     out[:output_dir]     = args[i+1]; i += 1
             end
@@ -184,6 +186,21 @@ ini.equilibrium.δ = params[:delta]
 try
     ini.equilibrium.q95 = params[:q95]
 catch
+end
+
+# Bulk-impurity override. FPP.jl:73 hardcodes ini.core_profiles.impurity = :Kr,
+# which at FPP-relevant Te (10-25 keV) is partially stripped and produces
+# dominant line radiation (Prad_tot > Pheat — over-radiated, H98=NaN).
+# User override via --bulk-impurity <Symbol>. Realistic choices:
+#   :Ne — ITER, SPARC, DTT, ARC baseline (W-walled FPP-like)
+#   :Ar — ARC, KDEMO, FIRST (higher Z, more line rad, lower concentration)
+#   :Be — NSTX, D3D (low-Z, low line rad, but high dilution)
+#   :W  — unrealistic at high fraction, only relevant as wall-sputtered trace
+# missing = keep FPP default :Kr (use only for parity comparison)
+if !ismissing(params[:bulk_impurity])
+    old_imp = ini.core_profiles.impurity
+    ini.core_profiles.impurity = params[:bulk_impurity]
+    println("[engine] [bulk-impurity] override: $(old_imp) → $(params[:bulk_impurity]) (FPP default $(old_imp) is over-radiated for Te<25 keV)")
 end
 
 # Negative-Triangularity (Inverted-D) handling — H98 target via flux-matcher.
@@ -1737,6 +1754,7 @@ function gather_result(dd, params, run_status, run_error_short, run_failure_cate
         "divertor_model"        => params[:divertor_model],
         "ne_fraction"           => params[:ne_fraction],
         "ar_fraction"           => params[:ar_fraction],
+        "bulk_impurity"         => ismissing(params[:bulk_impurity]) ? "(FPP default :Kr)" : string(params[:bulk_impurity]),
         # Worst-case divertor fields (max across all targets)
         "q_perp_peak_MWm2"      => q_perp_peak_MWm2,    # peak perpendicular (surface-normal) heat flux at worst target
         "q_par_peak_MWm2"       => q_par_peak_MWm2,     # estimated parallel (NOT used for tungsten gate)

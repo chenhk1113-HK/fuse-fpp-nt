@@ -26,13 +26,15 @@ run_case() {
     local TAG=$1
     local NE_FRAC=$2
     local AR_FRAC=$3
+    local BULK_IMP=$4
     local OUT_DIR="/tmp/fuse_v6_${TAG}"
     local LOG="${WSL_OUT_BASE}/${TAG}.log"
-    echo "=== [v6] ${TAG} ne=${NE_FRAC} ar=${AR_FRAC} ==="
+    echo "=== [v6] ${TAG} ne=${NE_FRAC} ar=${AR_FRAC} bulk=${BULK_IMP} ==="
     rm -f /tmp/fuse_result.json
     /home/lamkuenai/julia_bin "$ENGINE" \
         --b0 4.7 --ip 8.0 --delta -0.1 \
         --paux 90.0 --ne-fraction "${NE_FRAC}" --ar-fraction "${AR_FRAC}" \
+        --bulk-impurity "${BULK_IMP}" \
         --divertor-model lengyel --heat-spread 0.05 \
         --nt-h98 1.25 --nt-h98-enabled true \
         --output-dir "${OUT_DIR}" > "$LOG" 2>&1
@@ -83,7 +85,7 @@ run_case() {
     echo
 }
 
-run_case ne0   0.0  0.0
-run_case ne2p  0.02 0.0
-run_case ar0p5 0.0  0.005
+run_case ne0   0.0  0.0  Ne
+run_case ne2p  0.02 0.0  Ne
+run_case ar0p5 0.0  0.005 Ne
 echo "[v6] all 3 cases complete. Output dir: ${WSL_OUT_BASE}"
