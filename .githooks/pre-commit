@@ -110,18 +110,6 @@ if [ -n "$CODE_CHANGED" ] && [ -z "$CHANGELOG_CHANGED" ]; then
     echo -e "${YELLOW}              Add a bullet under [Unreleased] and 'git add CHANGELOG.md'${NC}"
     WARNINGS=$((WARNINGS + 1))
 fi
-# Even if CHANGELOG is staged, check that [Unreleased] has fresh content
-if [ -f "CHANGELOG.md" ] && [ -z "$CHANGELOG_CHANGED" ]; then
-    # Check if the [Unreleased] section was last modified before the staged code change
-    if [ -n "$CODE_CHANGED" ]; then
-        # If [Unreleased] has substantive content, that's fine; just a soft warn
-        UNRELEASED_CONTENT=$(awk '/^## \[Unreleased\]/,/^## \[/{ if (!/^## \[/ && !/^$/) print }' CHANGELOG.md | grep -v '^$' | head -5)
-        if [ -z "$UNRELEASED_CONTENT" ]; then
-            echo -e "${YELLOW}[pre-commit] WARN${NC}: code changed but CHANGELOG [Unreleased] section is empty"
-            WARNINGS=$((WARNINGS + 1))
-        fi
-    fi
-fi
 
 # 7. Check for hardcoded credentials
 echo "[pre-commit] scanning for hardcoded credentials..."
