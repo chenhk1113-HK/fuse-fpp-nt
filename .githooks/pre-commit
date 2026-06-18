@@ -1,0 +1,166 @@
+#!/usr/bin/env bash
+# Pre-commit hook for FUSE NT FPP Lengyel sandbox
+# Runs parse-checks on .jl / .py / .sh files, and enforces CHANGELOG updates.
+# To install: git config core.hooksPath .githooks
+
+set -e
+
+# Colors (skip if not a TTY)
+if [ -t 1 ]; then
+    RED='\033[0;31m'
+    GREEN='\033[0;32m'
+    YELLOW='\033[1;33m'
+    NC='\033[0m'
+else
+    RED=''
+    GREEN=''
+    YELLOW=''
+    NC=''
+fi
+
+ERRORS=0
+WARNINGS=0
+
+echo "[pre-commit] running checks..."
+
+# 1. Detect staged files
+STAGED=$(git diff --cached --name-only --diff-filter=ACMR | grep -v '^$' || true)
+if [ -z "$STAGED" ]; then
+    echo "[pre-commit] no staged files; nothing to check"
+    exit 0
+fi
+
+# 2. Check for accidentally-staged .gitignore violations
+echo "[pre-commit] checking .gitignore violations..."
+for f in $STAGED; do
+    case "$f" in
+        outputs/*|*.bak.jl|*.bak.py|*.log|*.heartbeat|*.sentinel|*.pdf|*.zip|*.ji|*.pyc|__pycache__/*|FUSE_NT_FPP_*)
+            echo -e "${RED}[pre-commit] BLOCKED${NC}: $f matches .gitignore pattern"
+            ERRORS=$((ERRORS + 1))
+            ;;
+    esac
+done
+
+# 3. Parse-check .jl files
+JL_FILES=$(echo "$STAGED" | grep '\.jl$' || true)
+if [ -n "$JL_FILES" ]; then
+    if command -v julia >/dev/null 2>&1; then
+        echo "[pre-commit] parse-checking $(echo "$JL_FILES" | wc -l) Julia file(s)..."
+        for f in $JL_FILES; do
+            if [ -f "$f" ]; then
+                if ! julia --startup-file=no -e "Meta.parse(read(\"$f\", String))" >/dev/null 2>&1; then
+                    echo -e "${RED}[pre-commit] Julia parse error in $f${NC}"
+                    julia --startup-file=no -e "Meta.parse(read(\"$f\", String))" 2>&1 | head -5
+                    ERRORS=$((ERRORS + 1))
+                fi
+            fi
+        done
+    else
+        echo -e "${YELLOW}[pre-commit] SKIP${NC}: julia not on PATH; install julia to enable .jl parse checks"
+        WARNINGS=$((WARNINGS + 1))
+    fi
+fi
+
+# 4. Compile-check .py files
+PY_FILES=$(echo "$STAGED" | grep '\.py$' || true)
+if [ -n "$PY_FILES" ]; then
+    if command -v python3 >/dev/null 2>&1; then
+        echo "[pre-commit] compile-checking $(echo "$PY_FILES" | wc -l) Python file(s)..."
+        for f in $PY_FILES; do
+            if [ -f "$f" ]; then
+                if ! python3 -m py_compile "$f" 2>/dev/null; then
+                    echo -e "${RED}[pre-commit] Python compile error in $f${NC}"
+                    python3 -m py_compile "$f" 2>&1 | head -5
+                    ERRORS=$((ERRORS + 1))
+                fi
+            fi
+        done
+    else
+        echo -e "${YELLOW}[pre-commit] SKIP${NC}: python3 not on PATH; install python3 to enable .py compile checks"
+        WARNINGS=$((WARNINGS + 1))
+    fi
+fi
+
+# 5. Parse-check .sh files
+SH_FILES=$(echo "$STAGED" | grep '\.sh$' || true)
+if [ -n "$SH_FILES" ]; then
+    if command -v bash >/dev/null 2>&1; then
+        echo "[pre-commit] parse-checking $(echo "$SH_FILES" | wc -l) shell script(s)..."
+        for f in $SH_FILES; do
+            if [ -f "$f" ]; then
+                if ! bash -n "$f" 2>/dev/null; then
+                    echo -e "${RED}[pre-commit] Bash parse error in $f${NC}"
+                    bash -n "$f" 2>&1 | head -5
+                    ERRORS=$((ERRORS + 1))
+                fi
+            fi
+        done
+    else
+        echo -e "${YELLOW}[pre-commit] SKIP${NC}: bash not on PATH; install bash to enable .sh parse checks"
+        WARNINGS=$((WARNINGS + 1))
+    fi
+fi
+
+# 6. Enforce CHANGELOG update when code changes
+CODE_CHANGED=$(echo "$STAGED" | grep -E '\.(jl|py|sh)$' || true)
+CHANGELOG_CHANGED=$(echo "$STAGED" | grep -E '^CHANGELOG\.md$' || true)
+if [ -n "$CODE_CHANGED" ] && [ -z "$CHANGELOG_CHANGED" ]; then
+    # No CHANGELOG being staged at all → warn
+    echo -e "${YELLOW}[pre-commit] WARN${NC}: code changed but CHANGELOG.md is not staged"
+    echo -e "${YELLOW}              Add a bullet under [Unreleased] and 'git add CHANGELOG.md'${NC}"
+    WARNINGS=$((WARNINGS + 1))
+fi
+# Even if CHANGELOG is staged, check that [Unreleased] has fresh content
+if [ -f "CHANGELOG.md" ] && [ -z "$CHANGELOG_CHANGED" ]; then
+    # Check if the [Unreleased] section was last modified before the staged code change
+    if [ -n "$CODE_CHANGED" ]; then
+        # If [Unreleased] has substantive content, that's fine; just a soft warn
+        UNRELEASED_CONTENT=$(awk '/^## \[Unreleased\]/,/^## \[/{ if (!/^## \[/ && !/^$/) print }' CHANGELOG.md | grep -v '^$' | head -5)
+        if [ -z "$UNRELEASED_CONTENT" ]; then
+            echo -e "${YELLOW}[pre-commit] WARN${NC}: code changed but CHANGELOG [Unreleased] section is empty"
+            WARNINGS=$((WARNINGS + 1))
+        fi
+    fi
+fi
+
+# 7. Check for hardcoded credentials
+echo "[pre-commit] scanning for hardcoded credentials..."
+# Skip the hook itself and the CONTRIBUTING/CHANGELOG (they describe what to look for)
+SKIP_CRED_CHECK=".githooks/pre-commit CHANGELOG.md CONTRIBUTING.md"
+for f in $STAGED; do
+    skip=0
+    for s in $SKIP_CRED_CHECK; do
+        if [ "$f" = "$s" ]; then skip=1; break; fi
+    done
+    if [ $skip -eq 1 ]; then continue; fi
+
+    if [ -f "$f" ] && [ -s "$f" ]; then
+        # Look for common patterns. Use -- to be explicit.
+        # - ghp_/github_pat_ followed by 20+ chars: GitHub PAT
+        # - sk- followed by 20+ chars: OpenAI / similar API key
+        # - BEGIN [A-Z]+ PRIVATE KEY block: PEM private key (must span multiple lines)
+        if grep -E '(ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,})' "$f" >/dev/null 2>&1; then
+            echo -e "${RED}[pre-commit] BLOCKED${NC}: $f contains what looks like a hardcoded credential (ghp_/github_pat_/sk- token)"
+            ERRORS=$((ERRORS + 1))
+        fi
+        # PEM keys: must have BOTH BEGIN and END lines (not just a single comment)
+        if grep -E '^-----BEGIN [A-Z]+ PRIVATE KEY-----' "$f" >/dev/null 2>&1 && \
+           grep -E '^-----END [A-Z]+ PRIVATE KEY-----' "$f" >/dev/null 2>&1; then
+            echo -e "${RED}[pre-commit] BLOCKED${NC}: $f contains a PEM private key block"
+            ERRORS=$((ERRORS + 1))
+        fi
+    fi
+done
+
+# Summary
+echo
+if [ $ERRORS -gt 0 ]; then
+    echo -e "${RED}[pre-commit] FAILED${NC}: $ERRORS error(s), $WARNINGS warning(s)"
+    exit 1
+elif [ $WARNINGS -gt 0 ]; then
+    echo -e "${YELLOW}[pre-commit] OK with $WARNINGS warning(s)${NC}"
+    exit 0
+else
+    echo -e "${GREEN}[pre-commit] OK${NC}"
+    exit 0
+fi

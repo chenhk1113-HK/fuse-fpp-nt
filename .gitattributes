@@ -1,0 +1,31 @@
+# Line ending normalization (CRLF for Windows shell scripts, LF for code)
+# Convention: scripts and source on LF; Windows-specific .bat/.cmd on CRLF
+* text=auto eol=lf
+
+# Force CRLF for Windows shell scripts (must run under git-bash / WSL via CRLF)
+*.sh           text eol=lf
+*.bash         text eol=lf
+
+# Force LF for Julia and Python (cross-platform tooling)
+*.jl           text eol=lf
+*.py           text eol=lf
+*.pyi          text eol=lf
+
+# Markdown LF
+*.md           text eol=lf
+
+# JSON LF (Windows tools sometimes corrupt with CRLF)
+*.json         text eol=lf
+
+# Shell scripts in code/server/ are intended to run under WSL bash
+code/server/*.sh text eol=lf
+
+# Binary files (don't touch)
+*.png          binary
+*.jpg          binary
+*.jpeg         binary
+*.gif          binary
+*.pdf          binary
+*.zip          binary
+*.docx         binary
+*.ji           binary

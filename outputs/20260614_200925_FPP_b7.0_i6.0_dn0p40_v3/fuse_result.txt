@@ -1,5 +1,0 @@
-[FUSE digest error at t=874.2s]
-Error: IMASdd.IMASbadExpression: Bad expression equilibrium.time_slice[2].global_quantities.magnetic_axis.r
-Bad expression equilibrium.time_slice[2].profiles_1d.geometric_axis.r
-equilibrium.time_slice[2].profiles_1d.r_outboard is mis
-Engine state preserved. Partial boundary + bnd_diag available in /tmp/fuse_bnd_diag.json.

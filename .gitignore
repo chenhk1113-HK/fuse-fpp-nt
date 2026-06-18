@@ -1,7 +1,46 @@
+# Indexing artifacts
 .gitnexus/
 _bundle_v6d6b/
+.claude/
+
+# Python
 *.pyc
 __pycache__/
+*.pyo
+
+# User input (reviewer feedback, not source)
 _input_*.txt
+_INPUT_*.txt
+
+# Build artifacts (PDFs, ZIPs — generated, reproducible)
 FUSE_NT_FPP_*.pdf
 FUSE_NT_FPP_*.zip
+*.pdf
+*.zip
+!docs/**/*.pdf
+!archive_*/**/*.pdf
+
+# Engine backups and version snapshots — reproducible from git history
+code/server/*.bak.jl
+code/server/fuse_engine_v6d*.jl
+code/server/fuse_engine_v6d*.bak.jl
+code/server/fuse_engine_*_pre_*.jl
+
+# Run artifacts (large, regenerable)
+outputs/
+*.log
+*.heartbeat
+*.sentinel
+
+# Julia
+*.ji
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*~
