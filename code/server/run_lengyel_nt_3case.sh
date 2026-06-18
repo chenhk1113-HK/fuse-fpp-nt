@@ -16,8 +16,19 @@
 #   OUT_BASE=/some/path bash code/server/run_lengyel_nt_3case.sh
 set -e
 cd /home/lamkuenai
-ENGINE="/mnt/c/Users/lamkuenai/projects/fuse-sandbox-nt/code/server/fuse_engine.jl"
+
+# v6d.6j provenance — read from git if available, fall back to env override.
+ENGINE=/mnt/c/Users/lamkuenai/projects/fuse-sandbox-nt/code/server/fuse_engine.jl
 OUT_BASE=/mnt/c/Users/lamkuenai/projects/fuse-sandbox-nt/outputs
+PROJ=/mnt/c/Users/lamkuenai/projects/fuse-sandbox-nt
+
+# Try to derive provenance from git; fall back to defaults so the runner
+# works even outside the git repo.
+COMMIT_SHA=$(git -C "$PROJ" rev-parse --short HEAD 2>/dev/null || echo "unknown")
+ENGINE_TAG=$(git -C "$PROJ" describe --tags --exact-match 2>/dev/null || echo "v6d.6j-dev")
+BUNDLE_VERSION="v1.0.0"
+export COMMIT_SHA ENGINE_TAG BUNDLE_VERSION
+
 TS=$(date -u +%Y%m%d_%H%M%S)
 WSL_OUT_BASE="${OUT_BASE}/${TS}_LENGYEL_NT_3case"
 mkdir -p "$WSL_OUT_BASE"

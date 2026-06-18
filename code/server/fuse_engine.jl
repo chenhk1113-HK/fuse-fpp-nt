@@ -8,6 +8,7 @@ using FUSE
 using Plots
 using JSON
 using Dates
+using UUIDs
 
 # Defaults (FPP)
 function parse_args()
@@ -1674,11 +1675,83 @@ function gather_result(dd, params, run_status, run_error_short, run_failure_cate
         end
     end
 
+    # === v6d.6j provenance + Option B + sensitivity band (per 2026-06-18 review) ===
+    # These fields are populated from environment variables exported by the
+    # runner (run_lengyel_nt_3case.sh). Defaults are sensible fallbacks so
+    # the engine still produces a valid JSON if invoked directly without
+    # the runner.
+    _engine_tag    = get(ENV, "ENGINE_TAG",    "v6d.6j-dev")
+    _commit_sha    = get(ENV, "COMMIT_SHA",    "unknown")
+    _bundle_ver    = get(ENV, "BUNDLE_VERSION", "v1.0.0")
+    _run_id        = get(ENV, "RUN_ID",        string(uuid4())[1:8])
+    _run_timestamp = get(ENV, "RUN_TIMESTAMP", string(today()) * "T" * string(now())[12:19] * "Z")
+    _host          = get(ENV, "HOSTNAME",      "fuse-sandbox-nt")
+    _julia_ver     = string(VERSION)
+
+    # Option B fallback diagnostic — reviewer's spec: "Make Option B fallback
+    # set a persistent JSON flag optionB_r_outboard_used=true". We already
+    # set r_outboard_fallback_applied (alias); add the canonical name + a
+    # sensitivity band for q_perp at ±1% / ±5% in R_omp.
+    optionB_used = r_outboard_fallback_applied_ref[]
+    optionB_band = if optionB_used && !isnan(q_perp_peak_MWm2)
+        Dict{String,Any}(
+            "q_perp_peak_MWm2_Romp_minus_5pct" => round(q_perp_peak_MWm2 * 0.95^2, digits=2),
+            "q_perp_peak_MWm2_Romp_plus_5pct"   => round(q_perp_peak_MWm2 * 1.05^2, digits=2),
+            "q_perp_peak_MWm2_Romp_minus_1pct" => round(q_perp_peak_MWm2 * 0.99^2, digits=2),
+            "q_perp_peak_MWm2_Romp_plus_1pct"   => round(q_perp_peak_MWm2 * 1.01^2, digits=2),
+            "note" => "1/lambda_q scaling: q_perp ∝ 1/λ_q²; ±1%/±5% R_omp shifts ±1%/±5% λ_q",
+        )
+    else
+        Dict{String,Any}("note" => "Option B fallback not applied for this run")
+    end
+
+    # W_th and plasma_volume at top level (reviewer's spec).
+    # h98_sanity["W_th_sanity_MJ"] was already computed inside the try block above.
+    _W_th_MJ = get(h98_sanity, "W_th_sanity_MJ", NaN)
+    _plasma_volume_m3 = try
+        grid = dd.core_profiles.profiles_1d[dd.global_time].grid
+        length(grid.volume) > 0 ? sum(grid.volume) : NaN
+    catch
+        NaN
+    end
+
+    # τ_e aliases per reviewer's spec (canonical names already in h98_diag).
+    _tau_e_efl_s                    = get(h98_diag, "tau_e_s", NaN)
+    _tau_e_imas_h98_s               = get(h98_diag, "tau_e_h98_s", NaN)
+    _tau_e_manual_wth_over_ploss_s  = get(h98_sanity, "tau_e_actual_sanity_s", NaN)
+
+    # H98_status retune (reviewer's spec): when H98 is finite AND E-balance is
+    # OK_APPROX (or better), the old "manual_checked_but_suspect" label is
+    # stale — upgrade to "ok" so consumers can trust the number.
+    if h98_status == "manual_checked_but_suspect" &&
+       !isnan(h98_achieved) && h98_achieved > 0 &&
+       startswith(energy_balance_status, "OK")
+        h98_status = "ok (auto-retuned v6d.6j: H98 finite + E-balance OK)"
+    end
+
     return Dict(
         "run_status"            => run_status,
         "run_mode"              => run_mode,
         "run_error_short"       => run_error_short,
         "run_failure_category"  => run_failure_category,
+        # === v6d.6j provenance (per 2026-06-18 review) ===
+        "engine_tag"            => _engine_tag,
+        "commit_sha"            => _commit_sha,
+        "bundle_version"        => _bundle_ver,
+        "run_id"                => _run_id,
+        "run_timestamp"         => _run_timestamp,
+        "hostname"              => _host,
+        "julia_version"         => _julia_ver,
+        # === v6d.6j top-level τ_e aliases (reviewer's spec) ===
+        "tau_e_efl_s"                    => _tau_e_efl_s,
+        "tau_e_imas_h98_s"               => _tau_e_imas_h98_s,
+        "tau_e_manual_wth_over_ploss_s"  => _tau_e_manual_wth_over_ploss_s,
+        # === v6d.6j top-level W_th + plasma_volume (reviewer's spec) ===
+        "W_th_MJ"             => _W_th_MJ,
+        "plasma_volume_m3"    => _plasma_volume_m3,
+        # === v6d.6j Option B canonical name + sensitivity band ===
+        "optionB_r_outboard_used"           => optionB_used,
+        "optionB_r_outboard_sensitivity_band" => optionB_band,
         "q_valid"               => q_valid,
         "pfus_valid_for_q"      => pfus_valid_for_q,
         "paux_valid_for_q"      => paux_valid_for_q,

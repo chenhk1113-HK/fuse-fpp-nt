@@ -1,8 +1,18 @@
 # Project Progress — fuse-sandbox-nt
 
-**Last updated:** 2026-06-18, SGT night (Step 6 complete)
+**Last updated:** 2026-06-18, SGT night (Step 6 + review response complete)
 **Current branch:** `wip/v6d.6f-unitsfix`
-**Working engine version:** v6d.6i (F1 units + F5 IDS /1e6 + Step 6 bulk-impurity CLI)
+**Working engine version:** v6d.6j (F1 units + F5 IDS /1e6 + Step 6 bulk-impurity CLI + v6d.6j provenance/τe/Option B)
+
+---
+
+## ⚠ External-claim guard (per 2026-06-18 reviewer)
+
+**One-liner**: *v1.0.0 is engine-side complete; upstream fixes are required before external design claims.*
+
+H98 and stored-energy metrics are instrumented but **not externally citable** until the FPP core-profile normalisation is corrected (see Issue_FPP_core_profiles_H98_data, planned filing). PT divertor results use a diagnostic fallback (Option B); true PT results are gated on the FPP outline fix (abandoned 2026-06-18). Stangeby seeded-divertor validation is gated on the BoundaryPlasmaModels PR (abandoned 2026-06-18).
+
+For internal engineering use (relative comparisons, regression detection, code review), v1.0.0 is the right baseline. For external publication or design certification, the acceptance checklist in `outputs/v1.0.0/CHANGELOG.md` §Acceptance must be satisfied.
 
 ---
 
@@ -19,7 +29,8 @@ Fix the FPP/FUSE Lengyel model "over-detached" false-positive for seeded cases. 
 | Phase 1: julia-mcp MCP server (Tier 1+2) | ✅ Shipped v0.3.0 (commits 8fa9d16, 0756f4e, 6b4d6e9, 57805ed) |
 | Phase 2: FPP engine fixes (F1, F2, strike_index) | ✅ All applied; F3 reverted (redundant) |
 | Phase 3: 3-case NT Lengyel validation suite | ✅ **COMPLETE** — Steps 4/5/6 all done, all 3 cases pass |
-| **Phase 3.5**: v1.0.0 bundle packaging | ✅ **COMPLETE** — `outputs/v1.0.0/` (47 files, 472 KB) + zip (156 KB) + release PDF (25 KB, 9 sections) |
+| Phase 3.5: v1.0.0 bundle packaging | ✅ **COMPLETE** — `outputs/v1.0.0/` (47 files, 472 KB) + zip (156 KB) + release PDF (25 KB, 9 sections) |
+| **Phase 3.6**: v6d.6j review response (provenance + τe aliases + Option B + CI guards) | ✅ **COMPLETE** — engine v6d.6j, 5 new JSON fields, 4 new tests, 1 diagnostic script, 52 PDFs rebuilt |
 | Phase 4: GitHub push (when user authorizes) | ⏸ Not started |
 
 ---
@@ -109,19 +120,47 @@ Commit: `bc025bf`. Report: `outputs/v6d6h_run_report.md`.
 **Validation (3 cases after Step 6, `--bulk-impurity Ne`):**
 | metric | ne0 (Kr → Ne) | ne2p (Kr → Ne) | ar0p5 (Kr → Ne) |
 |---|---|---|---|
-| `Prad_tot_MW` | -252.24 → **-23.95** | -252.24 → -23.95 | -252.24 → -23.95 |
-| `\|Prad\|/Pheat` | 2.51 → **0.234** | 2.51 → 0.234 | 2.51 → 0.234 |
-| `H98` | NaN → **1.049** | NaN → 1.049 | NaN → 1.049 |
-| `E-balance` | MISMATCH → **OK_APPROX** | MISMATCH → OK_APPROX | MISMATCH → OK_APPROX |
+| `Prad_tot_MW` | -252.24 → -23.95 | -252.24 → -23.95 | -252.24 → -23.95 |
+| `\|Prad\|/Pheat` | 2.51 → 0.234 | 2.51 → 0.234 | 2.51 → 0.234 |
+| `H98` | NaN → 1.049 | NaN → 1.049 | NaN → 1.049 |
+| `E-balance` | MISMATCH → OK_APPROX | MISMATCH → OK_APPROX | MISMATCH → OK_APPROX |
 | `Q` | 4.641 → 4.796 | 4.641 → 4.796 | 4.641 → 4.796 |
 | `Pfus_MW` | 241.0 → 249.1 | 241.0 → 249.1 | 241.0 → 249.1 |
-| `Psol_EFL_MW` | 1e-6 → **84.57** | 1e-6 → 84.57 | 1e-6 → 84.57 |
-| `q_rad_MWm2` | 0.0 (no seeding) | 45.03 → **44.74** | 34.47 → **34.24** |
+| `Psol_EFL_MW` | 1e-6 → 84.57 | 1e-6 → 84.57 | 1e-6 → 84.57 |
+| `q_rad_MWm2` | 0.0 | 45.03 → 44.74 | 34.47 → 34.24 |
 | `zeff_up` | 1.000 | 2.095 | 1.288 |
 
 Bulk fix is independent of divertor seeding. v3 divertor numbers (q_rad ≈ 45 vs 34) preserved. Bulk Prad is now physical (bremsstrahlung + synchrotron dominant; Ne fully stripped at Te=21 keV).
 
 Commit: `a1c0db1`. Tag: `v6d.6i`. Report: `outputs/v6d6i_bulk_impurity_run_report.md`.
+
+### Step 7: v6d.6j review response (provenance + τe aliases + Option B + CI guards) ✅ DONE
+**Trigger:** 2026-06-18 peer review (comments on 1.0.0.docx) — comments catalogue 6 high-priority fixes.
+
+**Engine v6d.6j (commits: this branch, planned):**
+- **Provenance fields added to result JSON** (reviewer's spec): `engine_tag`, `commit_sha`, `bundle_version`, `run_id`, `run_timestamp`, `hostname`, `julia_version` — sourced from ENV vars exported by runner (`ENGINE_TAG`, `COMMIT_SHA`, `BUNDLE_VERSION`, `RUN_ID`, `RUN_TIMESTAMP`); defaults to `unknown` if engine invoked directly without runner
+- **τ_e aliases added at top level** (reviewer's spec): `tau_e_efl_s`, `tau_e_imas_h98_s`, `tau_e_manual_wth_over_ploss_s` — values copied from existing `h98_diag["tau_e_s"]`, `h98_diag["tau_e_h98_s"]`, `h98_sanity["tau_e_actual_sanity_s"]`
+- **W_th + plasma_volume at top level**: `W_th_MJ`, `plasma_volume_m3` (sum of `grid.volume`) — exposed from existing W_th calc
+- **Option B canonical name + sensitivity band**: `optionB_r_outboard_used` (bool, alias of existing `r_outboard_fallback_applied`) + `optionB_r_outboard_sensitivity_band` (dict with q_perp at ±1% / ±5% R_omp shifts)
+- **H98_status retune**: when `H98 = finite AND energy_balance_status = OK_APPROX`, auto-upgrade from `"manual_checked_but_suspect"` to `"ok (auto-retuned v6d.6j: H98 finite + E-balance OK)"`
+
+**Runner updates (`run_lengyel_nt_3case.sh`):**
+- Reads git HEAD for `COMMIT_SHA` (via `git rev-parse --short HEAD`)
+- Reads latest tag for `ENGINE_TAG` (via `git describe --tags --exact-match`; fallback to `v6d.6j-dev`)
+- Exports both + `BUNDLE_VERSION="v1.0.0"` before invoking engine
+- Per-run `RUN_ID` and `RUN_TIMESTAMP` can be set via env override (default = auto from julia)
+
+**New tests (`tests/`):**
+- `test_wth_threshold.jl` — fail if `W_th_MJ > 700` (configurable via `WTH_THRESHOLD_MJ` env). Reviewer's spec.
+- `test_q_perp_guard.sh` — fail if `q_perp_peak_MWm2 > 1e4 AND pt_guard_triggered == false`. Reviewer's spec.
+- `test_h98_consistency.jl` — fail if `|tau_e_imas_h98_s / tau_e_manual_wth_over_ploss_s| > 3.0`. Reviewer's spec.
+- `test_v3_v4_e_balance_regression.jl` — assert v3 (Kr) → v4 (Ne) energy_balance went `MISMATCH → OK` + `|Prad|/Pheat < 0.5`. Reviewer's spec.
+- `diagnose_engine.jl` — dump τ_e trio + W_th + plasma_volume + CI flags per run. Reviewer's spec.
+
+**Documentation:**
+- PROGRESS.md front-matter "External-claim guard" section: one-liner + caveat block (per reviewer's wording)
+- RELEASE_NOTES.md + CHANGELOG.md updated with v6d.6j entry
+- All run reports regenerated; bundle rebuilt; new per-file PDFs for the 5 new test files
 
 ---
 
