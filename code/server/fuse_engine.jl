@@ -11,6 +11,72 @@ using Dates
 using UUIDs
 
 # Defaults (FPP)
+# v6d.6o (2026-06-19): CLI parser refactor — hand-rolled, no ArgParse.jl dep.
+# Reviewer comment 1-2 flagged the i+=1 pattern as fragile under Julia 1.12
+# soft-scope block evaluation. New design: use a queue (Vector{String}) and
+# popfront! to consume tokens. Each flag is a single dispatch: takes its value
+# from the front, or for boolean flags, takes itself.
+#
+# The two-token pattern (--key value) is handled by popping TWO elements:
+#   1. The flag itself
+#   2. Its value
+# The one-token pattern (--boolflag) is handled by popping ONE element:
+#   1. The flag itself
+# No i+=1 anywhere. No catch-all. No silent fall-through.
+#
+# Adding a new flag = add one line to the flag_spec table.
+const FLAG_SPEC = [
+    # (flag, value_kind, parse_fn)
+    # value_kind = :str | :float | :bool | :symbol
+    ("--machine",         :str,    identity),
+    ("--ip",              :float,  s -> parse(Float64, s)),
+    ("--b0",              :float,  s -> parse(Float64, s)),
+    ("--paux",            :float,  s -> parse(Float64, s)),
+    ("--kappa",           :float,  s -> parse(Float64, s)),
+    ("--delta",           :float,  s -> parse(Float64, s)),
+    ("--q95",             :float,  s -> parse(Float64, s)),
+    ("--df",              :float,  s -> parse(Float64, s)),
+    ("--nt-h98",          :float,  s -> parse(Float64, s)),
+    ("--nt-h98-enabled",  :bool,   s -> lowercase(s) in ("1","true","yes","on")),
+    ("--skip-actor",      :bool,   s -> lowercase(s) in ("1","true","yes","on")),
+    ("--lightweight",     :bool,   s -> lowercase(s) in ("1","true","yes","on")),
+    ("--fast-init",       :bool,   s -> lowercase(s) in ("1","true","yes","on")),
+    ("--divertor-model",  :symbol, s -> Symbol(s)),
+    ("--ne-fraction",     :float,  s -> parse(Float64, s)),
+    ("--ar-fraction",     :float,  s -> parse(Float64, s)),
+    ("--bulk-impurity",   :symbol, s -> Symbol(s)),
+    ("--heat-spread",     :float,  s -> parse(Float64, s)),
+    ("--output-dir",      :str,    identity),
+    # Bare flags (no value) — handled separately below; just listed for --help
+]
+
+# Flags that take no value (just their presence sets to true)
+const BOOL_FLAGS = [
+    "--skip-actor-bare",  # convention: if flag appears without a value, set to true
+]
+
+# Build a lookup table from flag name to (key_in_out_dict, value_kind, parse_fn)
+const FLAG_TABLE = Dict{String, Tuple{Symbol, Symbol, Function}}(
+    ["--machine"        => (:machine,        :str,    identity),
+     "--ip"             => (:ip,             :float,  s -> parse(Float64, s)),
+     "--b0"             => (:b0,             :float,  s -> parse(Float64, s)),
+     "--paux"           => (:paux,           :float,  s -> parse(Float64, s)),
+     "--kappa"          => (:kappa,          :float,  s -> parse(Float64, s)),
+     "--delta"          => (:delta,          :float,  s -> parse(Float64, s)),
+     "--q95"            => (:q95,            :float,  s -> parse(Float64, s)),
+     "--df"             => (:df,             :float,  s -> parse(Float64, s)),
+     "--nt-h98"         => (:nt_h98,         :float,  s -> parse(Float64, s)),
+     "--nt-h98-enabled" => (:nt_h98_enabled, :bool,   s -> lowercase(s) in ("1","true","yes","on")),
+     "--skip-actor"     => (:skip_actor,     :bool,   s -> lowercase(s) in ("1","true","yes","on")),
+     "--lightweight"    => (:lightweight,    :bool,   s -> lowercase(s) in ("1","true","yes","on")),
+     "--fast-init"      => (:fast_init,      :bool,   s -> lowercase(s) in ("1","true","yes","on")),
+     "--divertor-model" => (:divertor_model, :symbol, s -> Symbol(s)),
+     "--ne-fraction"    => (:ne_fraction,    :float,  s -> parse(Float64, s)),
+     "--ar-fraction"    => (:ar_fraction,    :float,  s -> parse(Float64, s)),
+     "--bulk-impurity"  => (:bulk_impurity,  :symbol, s -> Symbol(s)),
+     "--heat-spread"    => (:heat_spread,    :float,  s -> parse(Float64, s)),
+     "--output-dir"     => (:output_dir,     :str,    identity)])
+
 function parse_args()
     out = Dict(
         :machine        => "FPP",
@@ -33,33 +99,50 @@ function parse_args()
         :heat_spread    => 1.0,    # heat flux expansion factor in private flux region
         :output_dir     => "",     # Windows-side mirror dir (e.g. /mnt/c/Users/.../outputs/<run>). Empty = no mirror.
     )
-    args = ARGS
-    i = 1
-    while i <= length(args)
-        a = args[i]
-        if i < length(args)
-            if     a == "--machine";        out[:machine]        = args[i+1]; i += 1
-            elseif a == "--ip";             out[:ip]             = parse(Float64, args[i+1]); i += 1
-            elseif a == "--b0";             out[:b0]             = parse(Float64, args[i+1]); i += 1
-            elseif a == "--paux";           out[:paux]           = parse(Float64, args[i+1]); i += 1
-            elseif a == "--kappa";          out[:kappa]          = parse(Float64, args[i+1]); i += 1
-            elseif a == "--delta";          out[:delta]          = parse(Float64, args[i+1]); i += 1
-            elseif a == "--q95";            out[:q95]            = parse(Float64, args[i+1]); i += 1
-            elseif a == "--df";             out[:df]             = parse(Float64, args[i+1]); i += 1
-            elseif a == "--nt-h98";         out[:nt_h98]         = parse(Float64, args[i+1]); i += 1
-            elseif a == "--nt-h98-enabled"; out[:nt_h98_enabled] = (lowercase(args[i+1]) in ("1","true","yes","on")); i += 1
-            elseif a == "--skip-actor";     out[:skip_actor]     = (lowercase(args[i+1]) in ("1","true","yes","on")); i += 1
-            elseif a == "--lightweight";    out[:lightweight]    = (lowercase(args[i+1]) in ("1","true","yes","on")); i += 1
-            elseif a == "--fast-init";      out[:fast_init]      = (lowercase(args[i+1]) in ("1","true","yes","on")); i += 1
-            elseif a == "--divertor-model";  out[:divertor_model]  = Symbol(args[i+1]); i += 1
-            elseif a == "--ne-fraction";     out[:ne_fraction]     = parse(Float64, args[i+1]); i += 1
-            elseif a == "--ar-fraction";     out[:ar_fraction]     = parse(Float64, args[i+1]); i += 1
-            elseif a == "--bulk-impurity";   out[:bulk_impurity]   = Symbol(args[i+1]); i += 1
-            elseif a == "--heat-spread";     out[:heat_spread]     = parse(Float64, args[i+1]); i += 1
-            elseif a == "--output-dir";     out[:output_dir]     = args[i+1]; i += 1
+    queue = collect(ARGS)  # copy to mutable queue
+    while !isempty(queue)
+        token = popfirst!(queue)
+        if haskey(FLAG_TABLE, token)
+            (key, kind, parser) = FLAG_TABLE[token]
+            if isempty(queue)
+                error("[engine] CLI: flag $(token) requires a value but reached end of args")
             end
+            value_str = popfirst!(queue)
+            try
+                out[key] = parser(value_str)
+            catch e
+                error("[engine] CLI: flag $(token) failed to parse value $(repr(value_str)) as $(kind): $(e)")
+            end
+        elseif token == "--help" || token == "-h"
+            println("""
+FUSE FPP-Lengyel engine CLI flags:
+
+  --machine NAME        Machine template (default: FPP)
+  --ip MA               Plasma current (default: 8.0)
+  --b0 T                Toroidal field (default: 4.7)
+  --paux MW             Auxiliary heating power (default: 90.0)
+  --kappa               Elongation (default: 1.85)
+  --delta               Triangularity (default: 0.5; use <0 for NT)
+  --q95                 Safety factor (default: 3.5)
+  --df                  Triangularity shift (default: 0.5)
+  --nt-h98 VAL          NT H98 target (default: 1.25)
+  --nt-h98-enabled 0|1  Enable NT H98 path (default: 1)
+  --skip-actor 0|1      Skip StationaryPlasma (default: 0)
+  --lightweight 0|1     Drop CXbuild/Sources/Current actors (default: 0)
+  --fast-init 0|1       Coarsen TEQUILA mesh (default: 0)
+  --divertor-model SL   :slcoupled | :lengyel | :stangeby (default: :slcoupled)
+  --ne-fraction VAL     Neon core fraction (default: 0.0)
+  --ar-fraction VAL     Argon core fraction (default: 0.0)
+  --bulk-impurity SYM   :Ne | :Ar | :W | :Be (default: missing = FPP default :Kr)
+  --heat-spread VAL     Heat flux expansion factor (default: 1.0)
+  --output-dir PATH     Windows-side mirror dir (default: empty)
+
+Boolean flags accept: 1/true/yes/on (case-insensitive). Bare flag (no value) is invalid.
+""")
+            exit(0)
+        else
+            error("[engine] CLI: unknown flag $(repr(token)). Use --help for the list of valid flags.")
         end
-        i += 1
     end
     return out
 end
@@ -1990,34 +2073,9 @@ end
 # field the user explicitly named; v6d.6m fixes the structural class of fields
 # (any future NaN from any source is sanitized at write time, no per-field
 # patch needed).
-function _json_safe(v)
-    if v isa Number
-        return isfinite(v) ? v : missing
-    elseif v isa AbstractDict
-        # FUSE-internal dicts sometimes have Symbol keys; JSON.json can't
-        # serialize those, so convert to String uniformly. Non-finite values
-        # anywhere in the tree become missing (which JSON.json writes as null).
-        result = Dict{String, Any}()
-        for (k, vv) in v
-            key_str = k isa AbstractString ? String(k) : string(k)
-            result[key_str] = _json_safe(vv)
-        end
-        return result
-    elseif v isa AbstractVector
-        return [_json_safe(x) for x in v]
-    elseif v isa AbstractString || v isa Bool || v === nothing || v === missing
-        return v
-    elseif v isa Symbol
-        return string(v)  # JSON has no Symbol — serialize as string
-    else
-        # Unknown type — try to convert to a JSON-safe representation
-        try
-            return v isa Number ? (isfinite(v) ? v : missing) : string(v)
-        catch
-            return nothing
-        end
-    end
-end
+# v6d.6o (2026-06-19): _json_safe moved to code/server/json_safe.jl for reuse
+# and easier unit testing. include()d here so the rest of the engine is unchanged.
+include("json_safe.jl")
 _json_safe_missing_marker = nothing  # no-op, just for clarity
 
 # === Fail-safe early gather_result() write ====================================

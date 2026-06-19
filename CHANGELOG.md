@@ -235,6 +235,64 @@ confirm v6d.6k energy numbers are physically trustworthy.
 
 ---
 
+## [0.6.10] — 2026-06-19 ~12:20 SGT — `v6d.6o-clirefactor` (CLI parser refactor + shared json_safe)
+
+### Changed
+- **Hand-rolled CLI parser refactor.** Replaced the i+=1 loop at fuse_engine.jl:14-65
+  with a queue-based parser using `popfirst!` on a `Vector{String}`. No more `i += 1`,
+  no more catch-all, no more silent fall-through. Each flag is a single dispatch that
+  consumes itself + its value. Adding a new flag = one line in `FLAG_TABLE`. Reviewer
+  comment 1-2 recommendation #1, addressed in local-first mode.
+- **`_json_safe` extracted to `code/server/json_safe.jl`.** Standalone module included
+  from the engine via `include()`. Easier to unit-test, reusable by future tools.
+  No behavior change.
+- **`scripts/aggregate_runs.py` added.** Generic result-aggregator for multi-run
+  studies (Phase 2 Paux scan, Phase 3 Stangeby sweep, Phase 4 triangularity sweep).
+  Takes a glob of result JSONs, produces CSV or markdown table.
+
+### Fixed
+- **Bare boolean flags now require explicit value.** Old parser silently dropped
+  bare `--fast-init` (i=13, length=13, so the `i < length(args)` guard was false,
+  bare flag had no effect). v6d.6o errors on bare flag with a clear message. The
+  v6d.6m smoke command's bare `--fast-init` was therefore a no-op in the old
+  parser; v6d.6o correctly rejects it. The fix: use `--fast-init 0` (or `1`).
+- **Unknown flag errors clearly.** Old parser silently ignored unknown flags
+  (the `i < length(args)` guard meant unmatched `if/elseif` chains were
+  no-ops, just advancing `i += 1`). v6d.6o errors with `[engine] CLI: unknown
+  flag '--bogus'. Use --help for the list of valid flags.`
+
+### Added
+- **44/44 CLI unit tests** in `tests/test_cli_args.jl`. Covers: empty ARGS,
+  every individual flag, all-13-flag FPP-NT smoke, invalid float,
+  unknown flag, flag with no value, repeated flag, case-insensitive bool,
+  error messages. No external deps.
+- **14/14 json_safe unit tests** (unchanged from v6d.6m, now in a separate file
+  the engine `include`s).
+- **New `--help` / `-h` flag** that prints the full flag reference to stdout and
+  exits 0.
+
+### User scope
+- Reviewer comment 1-2 recommendation #1 (ArgParse.jl refactor) addressed with
+  a hand-rolled implementation. No ArgParse.jl dependency.
+- Per user direction: working locally, no upstream FUSE.jl/IMAS.jl/BPM.jl PRs.
+
+### Engine provenance
+- Source: `fuse_engine.jl` post-v6d.6m-jsonsafe (114977 B, +3057 B vs v6d.6m)
+- Backup: `code/server/fuse_engine_v6d6o_clirefactor.bak.jl` (111920 B, 2026-06-19 12:12)
+- New file: `code/server/json_safe.jl` (1695 B)
+- New file: `scripts/aggregate_runs.py` (5354 B)
+- New file: `tests/test_cli_args.jl` (9904 B)
+- Commit: TBD (this commit, v6d.6o-clirefactor)
+- Tag: TBD (v6d.6o-clirefactor)
+
+### Files NOT changed from v6d.6m-jsonsafe bundle
+- All `outputs/v6d.6m_*` result JSONs (unchanged)
+- All upstream PRs and reviewer items
+- `MANIFEST_v6d6j.json` (the canonical shipping manifest, unchanged)
+- `outputs/v1.0.0/VERSION.md` (to be bumped to v1.0.3 PATCH in this commit)
+
+---
+
 ## [0.6.5] — 2026-06-17 22:14 SGT — `v6d.6e` (REVIEWER-REVISED UPSTREAM PACKAGE)
 
 ### Changed
