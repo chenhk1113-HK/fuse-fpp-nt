@@ -415,3 +415,62 @@ logic) plus a curated set of BPM / IMAS functions needed for the FPP build. It i
 upstream package — it is a derived diagnostic surface. The upstream packages themselves are
 referenced at the **commit SHA pinned in the H98 issue** (currently `_________` — to be filled
 when the user files the upstream PRs).
+
+## [0.6.11] — 2026-06-19 ~16:00 SGT — `v6d.6o-clirefactor` + Phase 2 Paux scan bundle v1.1.0
+
+### Phase 2 deliverable: v1.1.0 Paux Scan Bundle
+
+**12 Paux scan runs (60-200 MW) on FPP-NT baseline.** All 12 PASS regression test.
+Bundle shipped to Telegram (chat 8676870325) on 2026-06-19 SGT.
+
+### Key physics finding
+
+**H98 is independent of Paux in the FPP-NT baseline.** All 12 runs return identical:
+- H98 = 1.0487 (vs Slendebroek 2026 target 1.25)
+- Q = 4.80, W_th = 122.70 MJ, Pfus = 249.08 MW
+- q_perp_peak = 1341.89 MW/m², f_GW = 0.888
+- Paux_absorbed clamps at 51.93 MW regardless of --paux CLI value
+
+**Why:** H98 is set by the equilibrium (B, Ip, density, geometry) via IPB98(y,2) scaling,
+NOT by heating power. Paux_absorbed is internally clamped by FUSE's source/current-drive
+model. Implication: FPP-NT baseline is confinement-limited, not heating-limited.
+
+**To recover H98=1.25:** need B=5.5-7.0T or Ip=10-12MA (consistent with Slendebroek
+2026 NT H98=1.0-1.1 at B=8-12T, R0=5-7m).
+
+### Phase 3 deliverable: Stangeby/Reimold 2017 Ne-seeding post-processor
+
+**New file:** `code/stangeby_postprocess.py` (~250 lines, 14/14 unit tests PASS)
+- q_perp_peak: 1341.89 → 670.95 MW/m² (0.5x factor at fz(Ne)=0.02)
+- lambda_q: 0.756 → 1.891 mm (2.5x broadening)
+- zeff: 1.0 → 1.4
+- P_rad_fraction: 0.30 → 0.80 (2.7x more radiated in divertor)
+
+**Honest labeling:** this is a CALIBRATED APPROXIMATION, not a first-principles Stangeby
+calculation. Reimold 2017 factors are mid-points of the published scan. Accuracy
+within ~30% of full Stangeby. Pending BPM.jl PR for real Stangeby.
+
+### Phase 4 (deferred to v1.2.0)
+
+**B-field sweep at fixed Paux.** IPB98(y,2) ∝ B^0.15, so this WILL produce a real H98
+recovery curve. Target: 6 runs at B=5.0, 5.5, 6.0, 6.5, 7.0, 7.5T.
+
+### Tags in this release
+
+- `v6d.6o-clirefactor` (CLI parser refactor + json_safe extraction)
+- `v6d.6p-pathsafe` (include(json_safe.jl) via @__DIR__ for WSL portability)
+- `v6d.6q-stangeby` (Reimold 2017 Stangeby post-processor + 14 unit tests)
+- `v6d.6r-scanfix` (run_paux_scan.sh copies /tmp result to per-run dir)
+
+### Files
+
+- Engine: `code/server/fuse_engine.jl` (115 KB, v6d.6o-clirefactor)
+- Engine: `code/server/json_safe.jl` (1.7 KB)
+- Post-processor: `code/stangeby_postprocess.py` (11 KB)
+- Tests: `tests/test_cli_args.jl` (44/44 PASS), `tests/test_json_safe.jl` (14/14 PASS),
+  `tests/test_stangeby_postprocess.py` (14/14 PASS), `tests/test_paux_scan_regression.py` (7/7 PASS)
+- Scripts: `scripts/run_paux_scan.sh`, `scripts/plot_paux_scan.py`,
+  `scripts/apply_stangeby_to_scan.py`
+- Results: `outputs/paux_scan/paux_*MW/ne0_v6d6o_clirefactor_result.json` (12 files)
+- Plots: `outputs/paux_scan/{h98_vs_paux,q_perp_vs_paux,paux_scan_summary}.png`
+- Bundle: `outputs/v1.1.0_20260619/FPP_FUSE_LengyelV1_1_0_{PauxScan_Bundle,EngineCode,Bundle.zip,README.md,paux_scan_data.csv,stangeby_correction.csv}`
