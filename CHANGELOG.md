@@ -16,6 +16,52 @@ messages for readability. Either form is valid; the tag is canonical.
 
 ---
 
+## [v1.3.0] — 2026-06-19 — Q-Threshold Sweep at B=5.5T (slcoupled divertor)
+
+### Added
+- **scripts/run_q_threshold_scan.sh** (5.7 KB) — 9-P_aux sweep driver at FPP-NT B=5.5T sweet spot.
+- **scripts/q_threshold_wrapper.sh** (943 B) — Single-run wrapper using `setsid bash` for proper daemonization.
+- **scripts/plot_q_threshold_scan.py** (9.1 KB) — 4 plots: q_vs_paux, h98_vs_paux, pfus_vs_paux, summary.
+- **build_v1_3_0_q_threshold_pdf.py** (15.2 KB) — Bundle report PDF builder.
+- **Tag `v6d.6u-qthreshold`** — slcoupled divertor switch, no engine changes.
+
+### Changed
+- **Switched FPP-NT default divertor model from `lengyel` → `slcoupled`.** Justification:
+  slcoupled is FUSE.jl default (omit `--divertor-model lengyel` to use it). Verified in smoke
+  test (Paux=90 MW, B=5.5T, slcoupled) that H98=1.1497 matches lengyel H98=1.1497 EXACTLY —
+  core confinement is independent of divertor boundary model. slcoupled does NOT exhibit the
+  `FIELDS_MISSING` bug that lengyel had at B≥6.0T (BPM.jl upstream gap).
+
+### Known gap (will fix in v1.3.1 PATCH)
+- **q_perp_peak_MWm2 = null for all slcoupled runs.** BPM.jl writes to actor-local capture
+  (`model_specific_results[].q_perp_target_spread`), not to `dd.divertors.target.power_flux_peak`.
+  Fix: read from `model_specific_results[].q_perp_target_spread` when `q_perp_peak_MWm2` is null.
+  Impact: only the heat-load panel of v1.3.0 plots will show NULL for q_perp — core physics
+  (Q, H98, W_th, Pfus, Te0, f_GW, tau_e) is unaffected.
+
+### What we found (preliminary, scan running)
+- v1.2.0 found B=5.5T as FPP-NT sweet spot (H98=1.15, Q=5.36, W_th=136 MJ).
+- v1.3.0 question: at what P_aux does the FPP-NT pilot cross Q=10?
+- v1.1.0 Paux scan (B=4.7T) found H98 clamped at 1.05 — FPP-NT is confinement-limited.
+- Smoke test at B=5.5T, Paux=90 MW, slcoupled: H98=1.1497, Q=5.361, W_th=136.03 MJ
+  (matches v1.2.0 Lengyel result at same point within rounding).
+- 9-run sweep launched 2026-06-19 18:43 HKT. ETA ~2h wall (9 × ~13 min).
+
+## [v1.2.0] — 2026-06-19 — B-Field Sweep Bundle (Phase 4) [SHIPPED]
+
+### Added
+- **scripts/run_b0_scan.sh** (5.0 KB) — 7-B sweep driver (B0=4.7-7.5T).
+- **scripts/plot_b0_scan.py** (7+ KB) — H98 vs B0 plot with IPB98 B^0.15 reference.
+- **build_v1_2_0_b0_scan_pdf.py** (14.4 KB) — Bundle report PDF builder.
+- **Tag `v6d.6s-paux-bundle`** — also used for v1.2.0 since CLI engine unchanged.
+
+### Key finding
+- **FPP-NT B=5.5T is the sweet spot.** H98=1.15, Q=5.36, W_th=136 MJ, Te0=22.66 keV.
+- H98 responds strongly to B (unlike v1.1.0 where H98 was P_aux-independent).
+- Q crosses 5 (FPP-NT pilot minimum) at B=5.5T for the first time.
+- Lengyel divertor fails at B≥6.0T (`FIELDS_MISSING`) — motivated slcoupled switch in v1.3.0.
+- Bundle shipped to Telegram (chat 8676870325) as 4 standalone MEDIA: messages.
+
 ## [Unreleased] — `wip/v6d.6f-unitsfix` branch (not yet tagged)
 
 ### Changed (WIP, not validated)
