@@ -130,7 +130,11 @@ def plot_multi(rows, out_path):
     # q_perp_peak
     ax = axes[1, 1]
     qp = [r["q_perp_MWm2"] for r in rows]
-    ax.plot(b0, [q / 1e3 for q in qp], "o-", color="darkorange", linewidth=2, markersize=8)
+    qp_valid = [q/1e3 if q is not None else None for q in qp]
+    # Filter out None values for plotting
+    b0_valid = [b for b, q in zip(b0, qp_valid) if q is not None]
+    qp_valid_filtered = [q for q in qp_valid if q is not None]
+    ax.plot(b0_valid, qp_valid_filtered, "o-", color="darkorange", linewidth=2, markersize=8)
     ax.set_xlabel("B0 (T)"); ax.set_ylabel("q_perp peak (GW/m²)")
     ax.set_title("Divertor peak heat flux")
     ax.grid(True, alpha=0.3)
