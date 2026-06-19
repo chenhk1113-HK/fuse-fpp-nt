@@ -1967,11 +1967,66 @@ function gather_result(dd, params, run_status, run_error_short, run_failure_cate
     )
 end
 
+# === v6d.6m (2026-06-19): _json_safe — unified NaN/Inf → null sanitizer =========
+# Pre-existing bare-NaN tokens in the result JSON (H98_target, Pec_launched_MW,
+# Pec_actuator_launched_MW, strike_R_m, strike_Z_m, q_surface_peak_MWm2,
+# q_parallel_estimated_MWm2, q_rad_to_target_MWm2, target[2] per-target fields,
+# and other FUSE fields that legitimately return NaN for "not applicable in this
+# configuration") were confusing downstream strict-JSON parsers.
+#
+# Root-cause of the bare NaN: the engine's on-disk JSON gets the bare `NaN` token
+# from a code path we have not yet traced (a clean WSL test of JSON.json with
+# Float64(NaN) returns `null`, but the actual file written by the engine has
+# `NaN` — possibly a Julia version mismatch on the smoke env, or a stale
+# serialization layer). Rather than chase the upstream cause (which is
+# FUSE.jl/BPM.jl internal), we sanitize at the WRITE SITE so the on-disk
+# artifact is always strict-JSON-valid.
+#
+# Helper: recursively walk any nested Dict/Vector structure. Convert every
+# non-finite number (NaN, +Inf, -Inf) to `missing` (which JSON.json writes as
+# `null`). All other values pass through unchanged.
+#
+# This complements the v6d.6l per-field cz_total guard: v6d.6l fixes the one
+# field the user explicitly named; v6d.6m fixes the structural class of fields
+# (any future NaN from any source is sanitized at write time, no per-field
+# patch needed).
+function _json_safe(v)
+    if v isa Number
+        return isfinite(v) ? v : missing
+    elseif v isa AbstractDict
+        # FUSE-internal dicts sometimes have Symbol keys; JSON.json can't
+        # serialize those, so convert to String uniformly. Non-finite values
+        # anywhere in the tree become missing (which JSON.json writes as null).
+        result = Dict{String, Any}()
+        for (k, vv) in v
+            key_str = k isa AbstractString ? String(k) : string(k)
+            result[key_str] = _json_safe(vv)
+        end
+        return result
+    elseif v isa AbstractVector
+        return [_json_safe(x) for x in v]
+    elseif v isa AbstractString || v isa Bool || v === nothing || v === missing
+        return v
+    elseif v isa Symbol
+        return string(v)  # JSON has no Symbol — serialize as string
+    else
+        # Unknown type — try to convert to a JSON-safe representation
+        try
+            return v isa Number ? (isfinite(v) ? v : missing) : string(v)
+        catch
+            return nothing
+        end
+    end
+end
+_json_safe_missing_marker = nothing  # no-op, just for clarity
+
 # === Fail-safe early gather_result() write ====================================
 # This is the BIG fix. We call gather_result() and write the full JSON
 # RIGHT NOW — before any more plotting or final-result logic. If the
 # engine dies during the profiles plot, the final-result write, or
 # anything else, this file is already on disk.
+#
+# v6d.6m: write through _json_safe so all non-finite numbers become `null`.
 #
 # This complements the bnd_diag fail-safe (which only writes the boundary
 # fields). Together they give us:
@@ -1981,7 +2036,7 @@ end
 # All three are written BEFORE we attempt anything else that might crash.
 try
     result_early = gather_result(dd, params, run_status, run_error_short, run_failure_category)
-    write("/tmp/fuse_result.json", JSON.json(result_early))
+    write("/tmp/fuse_result.json", JSON.json(_json_safe(result_early)))
     println("[engine] [fail-safe] wrote /tmp/fuse_result.json ($(filesize("/tmp/fuse_result.json")) bytes) with full gather_result()")
 catch e
     println("[engine] [fail-safe] WARN: gather_result() failed: ", typeof(e), " — ", first(sprint(showerror, e), 200))
@@ -2001,7 +2056,7 @@ try
     Ti = collect(cp1d.t_i_average) ./ 1e3               # ion-temperature average (across all ion species)
     ne = collect(cp1d.electrons.density) ./ 1e20
     profile_data = Dict("rho" => rho, "Te_kev" => Te, "Ti_kev" => Ti, "ne_1e20" => ne)
-    write("/tmp/fuse_profiles.json", JSON.json(profile_data))
+    write("/tmp/fuse_profiles.json", JSON.json(_json_safe(profile_data)))
     println("[engine] saved /tmp/fuse_profiles.json")
 catch e
     println("[engine] could not save profiles: ", e)
@@ -2018,7 +2073,7 @@ end
 # error in the profiles plot doesn't lose the JSON we already saved.)
 try
     result = gather_result(dd, params, run_status, run_error_short, run_failure_category)
-    write("/tmp/fuse_result.json", JSON.json(result))
+    write("/tmp/fuse_result.json", JSON.json(_json_safe(result)))
     println("[engine] PROGRESS: 100% complete (final result.json written, $(filesize("/tmp/fuse_result.json")) bytes)")
 catch e
     println("[engine] final gather_result() FAILED: ", typeof(e), " — ", first(sprint(showerror, e), 200))

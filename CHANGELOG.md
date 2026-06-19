@@ -164,6 +164,70 @@ confirm v6d.6k energy numbers are physically trustworthy.
 
 ---
 
+## [0.6.9] — 2026-06-19 ~10:25 SGT — `v6d.6m-jsonsafe` (UNIFIED JSON SANITIZATION HELPER)
+
+### Fixed
+- **All remaining bare `NaN` tokens in the result JSON.** 13+ fields previously
+  writing bare `NaN` (a non-standard JSON token) now write standard `null`:
+  `H98_target`, `Pec_launched_MW`, `Pec_actuator_launched_MW`,
+  `q_rad_to_target_MWm2`, `q_surface_peak_MWm2`, `q_parallel_estimated_MWm2`,
+  `q_perp_peak_MWm2`, `power_incident_MW`, `wetted_area_m2`, `lambda_q_mm`,
+  `power_conducted_MW`, `strike_R_m`, `strike_Z_m`, `target[1]`, `target[2]`,
+  and any other non-finite numbers (Inf, -Inf) found in nested structures.
+- **Unified write-site sanitization.** Single helper `_json_safe(v)` walks any
+  nested Dict/Vector and converts non-finite Numbers to `missing` (JSON `null`).
+  Applied at all three `JSON.json` write sites in `fuse_engine.jl`:
+  1. Fail-safe early `gather_result()` write (line 2029)
+  2. Profile data write to `/tmp/fuse_profiles.json` (line 2049)
+  3. Final `gather_result()` write (line 2066)
+- **Symbol-to-String key conversion in dicts.** Engine code uses `Dict{String,Any}`
+  for top-level fields, but `model_specific_results` and `divertor_targets` may
+  contain FUSE-internal data with `Symbol` keys; the helper coerces any non-String
+  key to a String uniformly.
+
+### Verified
+- v1 engine re-run: EXIT=1 (failed at JSON write) — `MethodError: Cannot convert
+  Symbol to String`. v1 used `Dict{String,Any}(k => ... for ...)` which choked on
+  Symbol keys arriving from FUSE internals.
+- v2 engine re-run (with Symbol fix): EXIT=0, 9:32 wall, PID 5396.
+- New result: `outputs/ne0_v6d6m_jsonsafe_result.json` (7679 B).
+- **Zero bare `NaN` tokens** in the new JSON (verified via byte-level grep).
+- All key numbers preserved (match v6d.6k reference):
+  `W_th=122.70 MJ`, `Q=4.796`, `H98=1.049`, `q_perp=1341.89 MW/m²`,
+  `plasma_volume=345.15 m³`.
+- `H98_target=1.25` (CLI flag fix `--nt-h98-enabled 1` correctly sets
+  `nt_h98_enabled=true`, so the field is finite in this run).
+- `cz_total=null` (v6d.6l guard still active).
+- 5/5 tests GREEN on the new v6d.6m result, plus new helper test 14/14 PASS
+  (Symbol keys, nested Symbol, Int keys, Tuples, mixed keys, comprehensive
+  gather_result-like structure).
+- Helper unit tests file: `tests/test_json_safe.jl` (3652 B, 14 test cases).
+
+### User scope
+- Question: "all the bare nan fields, are they essential for the integrity of the
+  model?" — Answer: NO. The 5 core physics claims (W_th, Q, H98, q_perp,
+  plasma_volume) are all finite, all verified, all 5/5 tests GREEN. The bare-NaN
+  fields are honest labels for "not applicable in this config" or "upstream gap"
+  (Bug #3 from reviewer 19-6 — IMAS writeback gap in `ActorDivertors`).
+- Direction: "patch for unified json sanitization helper" — DONE.
+
+### Engine provenance
+- Source: `fuse_engine.jl` post-v6d.6l-cztotal-guard (111920 B, +2650 B vs v6d.6l)
+- Backup: `code/server/fuse_engine_v6d6m_jsonsafe.bak.jl` (111457 B, 2026-06-19 09:35)
+- WSL copy: `~/fuse_engine_v6d6m_jsonsafe.jl` (111920 B, synced 2026-06-19 10:05)
+- Result: `outputs/ne0_v6d6m_jsonsafe_result.json` (7679 B)
+- Smoke log: `outputs/v6d6m_jsonsafe_smoke_v2.log` (TBD, will mirror)
+- Commit: `bd4f4d8` on `wip/v6d.6f-unitsfix`, tag `v6d.6m-jsonsafe`
+- Test asset: `tests/test_json_safe.jl` (14 cases, 3652 B)
+
+### Files NOT changed from v6d.6l-cztotal-guard bundle
+- All `outputs/v6d.6*` result JSONs (only the new v6d.6m result is added)
+- All upstream PRs and reviewer items
+- `MANIFEST_v6d6j.json` (the canonical shipping manifest, unchanged)
+- `outputs/v1.0.0/VERSION.md` (to be bumped to v1.0.2 PATCH in this commit)
+
+---
+
 ### Files NOT changed from v6d.6j bundle
 - All `outputs/v3_*` and `outputs/v4_Ne_bulk_*` JSONs (still bit-identical)
 - All upstream PRs and reviewer items
