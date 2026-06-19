@@ -91,22 +91,42 @@ for PAUX in "${PAUX_VALUES[@]}"; do
     RC=$?
     echo "  Exit: $RC (run took $SECONDS seconds)"
 
-    # Copy log to Windows
-    cp $LOG_WSL $LOG_WIN
+    # The engine writes to /tmp/fuse_result.json and mirrors to --output-dir
+    # (Windows side, see engine code/server/fuse_engine.jl mirror block).
+    # So the canonical WSL location is /tmp, and we copy the per-run result
+    # into the WSL run dir for downstream tools.
+    RESULT_SRC_WSL="/tmp/fuse_result.json"
+    RESULT_BND_WSL="/tmp/fuse_bnd_diag.json"
+    RESULT_PROF_WSL="/tmp/fuse_profiles.json"
+    RESULT_PNG_WSL="/tmp/fuse_result_eq.png"
+    RESULT_TXT_WSL="/tmp/fuse_result.txt"
+    RESULT_NAME="ne0_v6d6o_clirefactor_result.json"
+    RESULT_DST_WSL="$OUTDIR_WSL/$RESULT_NAME"
+    RESULT_DST_WIN="$OUTDIR_WIN/$RESULT_NAME"
 
-    # Copy result JSONs to Windows
-    for f in $OUTDIR_WSL/*.json; do
+    # Copy WSL /tmp artifacts into WSL per-run dir (for glob-based tools)
+    [ -f "$RESULT_SRC_WSL" ] && cp "$RESULT_SRC_WSL" "$RESULT_DST_WSL"
+    [ -f "$RESULT_BND_WSL" ] && cp "$RESULT_BND_WSL" "$OUTDIR_WSL/fuse_bnd_diag.json"
+    [ -f "$RESULT_PROF_WSL" ] && cp "$RESULT_PROF_WSL" "$OUTDIR_WSL/fuse_profiles.json"
+    [ -f "$RESULT_PNG_WSL" ] && cp "$RESULT_PNG_WSL" "$OUTDIR_WSL/fuse_result_eq.png"
+    [ -f "$RESULT_TXT_WSL" ] && cp "$RESULT_TXT_WSL" "$OUTDIR_WSL/fuse_result.txt"
+
+    # Copy WSL per-run files to Windows mirror
+    for f in "$OUTDIR_WSL"/*.json "$OUTDIR_WSL"/*.txt "$OUTDIR_WSL"/*.png; do
         if [ -f "$f" ]; then
-            cp $f $OUTDIR_WIN/
+            cp "$f" "$OUTDIR_WIN/" 2>/dev/null || true
         fi
     done
 
+    # Copy log to Windows
+    cp $LOG_WSL $LOG_WIN
+
     # Show key result numbers
-    if [ -f "$OUTDIR_WSL/ne0_v6d6o_clirefactor_result.json" ]; then
+    if [ -f "$RESULT_DST_WSL" ]; then
         echo "  --- Quick result for Paux=$PAUX ---"
         python3 -c "
 import json
-d = json.load(open('$OUTDIR_WSL/ne0_v6d6o_clirefactor_result.json'))
+d = json.load(open('$RESULT_DST_WSL'))
 print(f'    W_th    = {d.get(\"W_th_MJ\", \"N/A\"):.3f} MJ')
 print(f'    Q       = {d.get(\"Q\", \"N/A\"):.3f}')
 print(f'    H98     = {d.get(\"H98\", \"N/A\"):.4f}')
@@ -117,7 +137,7 @@ print(f'    div_st  = {d.get(\"divertor_status\", \"N/A\")}')
 print(f'    run_st  = {d.get(\"run_status\", \"N/A\")}')
 " 2>/dev/null || echo "    (could not parse result JSON)"
     else
-        echo "  WARNING: no result JSON found for this run"
+        echo "  WARNING: no result JSON found for this run (looked in $RESULT_DST_WSL)"
     fi
 done
 
