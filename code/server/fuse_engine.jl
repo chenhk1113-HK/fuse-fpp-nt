@@ -2073,9 +2073,13 @@ end
 # field the user explicitly named; v6d.6m fixes the structural class of fields
 # (any future NaN from any source is sanitized at write time, no per-field
 # patch needed).
-# v6d.6o (2026-06-19): _json_safe moved to code/server/json_safe.jl for reuse
+# v6d.6p (2026-06-19): _json_safe moved to code/server/json_safe.jl for reuse
 # and easier unit testing. include()d here so the rest of the engine is unchanged.
-include("json_safe.jl")
+# v6d.6p FIX: use @__DIR__ to resolve relative to the engine file, not cwd.
+# This makes the engine WSL-portable: it works whether you launch from
+# /home/lamkuenai/ (WSL) or /mnt/c/Users/.../fuse-sandbox-nt/ (Windows mount)
+# because json_safe.jl always lives in @__DIR__.
+include(joinpath(@__DIR__, "json_safe.jl"))
 _json_safe_missing_marker = nothing  # no-op, just for clarity
 
 # === Fail-safe early gather_result() write ====================================

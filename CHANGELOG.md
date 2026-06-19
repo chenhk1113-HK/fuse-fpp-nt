@@ -282,8 +282,8 @@ confirm v6d.6k energy numbers are physically trustworthy.
 - New file: `code/server/json_safe.jl` (1695 B)
 - New file: `scripts/aggregate_runs.py` (5354 B)
 - New file: `tests/test_cli_args.jl` (9904 B)
-- Commit: TBD (this commit, v6d.6o-clirefactor)
-- Tag: TBD (v6d.6o-clirefactor)
+- Commit: `b830761` (v6d.6o-clirefactor)
+- Tag: `v6d.6o-clirefactor`
 
 ### Files NOT changed from v6d.6m-jsonsafe bundle
 - All `outputs/v6d.6m_*` result JSONs (unchanged)
