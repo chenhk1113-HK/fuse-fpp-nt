@@ -1189,6 +1189,17 @@ function gather_result(dd, params, run_status, run_error_short, run_failure_cate
             v = try; getfield(bpms[1].results, :cz_total); catch; NaN; end
             if v isa Number && !isnan(v); cz_total = float(v); end
         end
+        # v6d.6l (2026-06-19): cz_total NaN guard. Root cause: bop_fusion_power
+        # path divides by η_CD (current-drive efficiency); FPP case with 0 NB
+        # ⇒ η_CD = 0 ⇒ 1/0 = NaN. Upstream configures zero beams by default.
+        # Fix: convert NaN to `missing` so JSON.json writes `null` instead of the
+        # bare `NaN` token (which is non-standard JSON and breaks strict parsers).
+        # `missing` is the honest label for "not applicable" in a zero-NB run —
+        # there is literally no current-drive efficiency to report.
+        # Type-narrowing guard: `isnan` only accepts `Number`, not `Missing`.
+        if cz_total isa Number && isnan(cz_total)
+            cz_total = missing
+        end
         if isempty(bpms)
             divertor_error_short = divertor_error_short * " | no boundary_plasma_models (ActorDivertors didn't run?)"
         end
