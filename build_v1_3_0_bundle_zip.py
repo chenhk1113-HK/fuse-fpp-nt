@@ -46,7 +46,6 @@ INCLUDES_FROM_ROOT = [
     "scripts/apply_stangeby_to_scan.py",
     # Tests
     "tests/test_q_threshold_regression.py",
-    "tests/test_b0_scan_regression.py",
     "tests/test_paux_scan_regression.py",
     "tests/test_stangeby_postprocess.py",
     "tests/test_json_safe.jl",
@@ -60,6 +59,7 @@ INCLUDES_FROM_ROOT = [
     # Reports
     "reports/b0_scan_v1_2_0_report.md",
     "reports/paux_scan_v1_1_0_report.md",
+    "outputs/v1.3.0_20260619/review_critique_20260619.md",
 ]
 
 # Patterns to ALWAYS exclude (safety)

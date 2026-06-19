@@ -54,7 +54,6 @@ FILES = [
 
     # --- TESTS ---
     ("tests/test_q_threshold_regression.py",                        3, "v1.3.0 Q-threshold regression test (53/53 PASS)"),
-    ("tests/test_b0_scan_regression.py",                            3, "v1.2.0 B-field scan regression test (18/18 PASS)"),
     ("tests/test_paux_scan_regression.py",                          3, "v1.1.0 Paux scan regression test (18/18 PASS)"),
     ("tests/test_stangeby_postprocess.py",                          3, "Stangeby post-processor unit tests (14/14 PASS)"),
     ("tests/test_json_safe.jl",                                     3, "_json_safe helper unit tests (14/14 PASS)"),
