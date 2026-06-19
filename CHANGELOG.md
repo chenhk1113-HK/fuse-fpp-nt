@@ -110,6 +110,60 @@ confirm v6d.6k energy numbers are physically trustworthy.
 - Smoke log: `outputs/v6d6k_nanfix2_smoke.log`
 - Commit: `cd11cc6` on `wip/v6d.6f-unitsfix`, tag `v6d.6k-nanfix2`
 
+---
+
+## [0.6.8] — 2026-06-19 ~09:10 SGT — `v6d.6l-cztotal-guard` (cz_total NaN → null)
+
+### Fixed
+- **`cz_total = NaN` in result JSON.** Root cause: `bop_fusion_power` upstream divides by
+  `η_CD` (current-drive efficiency in A/W). FPP case configures 0 neutral beams
+  (NB#1=0 in the .ini), so `η_CD = 0` for the auxiliary mix, and the upstream returns
+  NaN. The engine previously wrote this NaN to the result JSON as a bare `NaN` token,
+  which is non-standard JSON and breaks strict parsers.
+- 5-line guard at `fuse_engine.jl:1192-1202`. If `cz_total` is `Number` and `isnan(cz_total)`,
+  set it to `missing`. JSON.json converts `missing` → `null` (standard JSON). Type-narrowing
+  prefix (`cz_total isa Number &&`) is required because `isnan` only accepts `Number`, not
+  `Missing`.
+
+### Verified
+- Engine re-run: PID 21704, 9:15 wall, EXIT=0
+- New result: `outputs/ne0_v6d6l_cztotal_guard_result.json` (8171 B, fresh)
+- `cz_total: null` in the new JSON (verified via `json.load → None`)
+- All key numbers match v6d.6k-nanfix2 reference: W_th=122.70 MJ, Q=4.796, H98=1.049,
+  q_perp=1341.89 MW/m², plasma_volume=345.15 m³
+- 5/5 tests GREEN on the new v6d.6l result:
+  - `test_wth_threshold.jl` — PASS
+  - `test_h98_consistency.jl` — PASS
+  - `test_q_perp_guard.sh` — PASS
+  - `test_diagnostic_consistency.jl` — PASS
+  - `diagnose_engine.jl` — PASS
+
+### User scope
+- "Core only, just fix #1" — only `cz_total` was explicitly fixed in this commit.
+- Pre-existing bare-NaN in other fields (`H98_target`, `Pec_launched_MW`, `strike_R_m`,
+  `strike_Z_m`, `q_surface_peak_MWm2`, `q_parallel_estimated_MWm2`,
+  `q_rad_to_target_MWm2`, `Pec_actuator_launched_MWm2`) is a separate issue
+  (different code path — values not routed through the same `isnan`-guard). Flagged but
+  NOT fixed in this commit. Root cause investigation: deferred (engine uses
+  `JSON.json` per `fuse_engine.jl:1973,2010`; WSL test shows `JSON.json(NaN) → null`,
+  so the bare-NaN tokens are arriving via a code path not yet traced — likely a stale
+  serialization layer or a Julia version mismatch on the smoke environment).
+
+### Engine provenance
+- Source: `fuse_engine.jl` post-v6d.6k-nanfix2 (109270 B after the guard, +727 B)
+- Backup: `code/server/fuse_engine_v6d6l_cztotal_guard.bak.jl` (108543 B, 2026-06-19 08:53)
+- WSL copy: `~/fuse_engine_v6d6l_cztotal_guard.jl` (synced 2026-06-19 08:54)
+- Result: `outputs/ne0_v6d6l_cztotal_guard_result.json` (8171 B)
+- Smoke log: `outputs/v6d6l_cztotal_guard_smoke.log` (5622 B, full)
+- Commit: `5ca8fd1` on `wip/v6d.6f-unitsfix`, tag `v6d.6l-cztotal-guard`
+
+### Files NOT changed from v6d.6k-nanfix2 bundle
+- All `outputs/v6d.6*` result JSONs (only the new v6d.6l result is added)
+- All upstream PRs and reviewer items
+- `MANIFEST_v6d6j.json` (the canonical shipping manifest, unchanged)
+
+---
+
 ### Files NOT changed from v6d.6j bundle
 - All `outputs/v3_*` and `outputs/v4_Ne_bulk_*` JSONs (still bit-identical)
 - All upstream PRs and reviewer items
