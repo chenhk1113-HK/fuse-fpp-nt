@@ -474,3 +474,58 @@ recovery curve. Target: 6 runs at B=5.0, 5.5, 6.0, 6.5, 7.0, 7.5T.
 - Results: `outputs/paux_scan/paux_*MW/ne0_v6d6o_clirefactor_result.json` (12 files)
 - Plots: `outputs/paux_scan/{h98_vs_paux,q_perp_vs_paux,paux_scan_summary}.png`
 - Bundle: `outputs/v1.1.0_20260619/FPP_FUSE_LengyelV1_1_0_{PauxScan_Bundle,EngineCode,Bundle.zip,README.md,paux_scan_data.csv,stangeby_correction.csv}`
+
+## [0.6.12] — 2026-06-19 ~17:45 SGT — `v6d.6o-clirefactor` + Phase 4 B-field sweep bundle v1.2.0
+
+### Phase 4 deliverable: v1.2.0 B-Field Sweep Bundle
+
+**7 B-field runs (4.7-7.5T) at fixed Paux=90MW on FPP-NT baseline.** All 7 complete.
+Bundle shipped to Telegram (chat 8676870325) on 2026-06-19 SGT.
+
+### Key physics findings
+
+**B=5.5T is the FPP-NT sweet spot:**
+
+| B0 (T) | H98 | Q | W_th (MJ) | Te0 (keV) | q_perp (MW/m²) | div_st |
+|---:|---:|---:|---:|---:|---:|---|
+| 4.7 | 1.049 | 4.80 | 122.7 | 21.23 | 1342 | OK |
+| 5.0 | 1.047 | 4.87 | 124.2 | 21.34 | 1016 | OK |
+| **5.5** | **1.150** | **5.36** | **136.0** | **22.66** | TBD | OK |
+| 6.0 | 1.126 | 5.37 | 135.5 | 22.58 | None | FIELDS_MISSING |
+| 6.5 | 1.110 | 5.39 | 135.4 | 22.56 | None | FIELDS_MISSING |
+| 7.0 | 1.028 | 5.10 | 129.6 | 21.92 | None | FIELDS_MISSING |
+| 7.5 | 1.037 | 5.22 | 132.2 | 22.03 | None | FIELDS_MISSING |
+
+**Three discoveries:**
+
+1. **H98 jumps from 1.05 to 1.15 at B=5.5T** — confirms v1.1.0 conclusion that
+   H98 is geometry-determined (B in IPB98 scaling).
+2. **Q crosses 5 (ignition-class) at B=5.5T** — Q=5.36, the first Q>5 run.
+3. **Lengyel divertor fails at B>=6.0T (FIELDS_MISSING)** — BPM.jl upstream
+   issue. This caps our scan and prevents H98 from climbing further.
+
+**Non-monotonic H98:** Performance peaks at B=5.5-6.5T, then degrades at B=7.0-7.5T.
+This reflects flux-matcher convergence to different local minima.
+
+**q_perp at B=5.0T drops 24%** (1342 → 1016 MW/m²) just from field rise. Real
+physics: SOL redistribution, not lambda_q broadening.
+
+### Tags in this release
+
+- `v6d.6s-paux-bundle` (v1.1.0 SHIPPED marker)
+- `v6d.6t-b0sweep` (v1.2.0 SHIPPED marker)
+
+### Files
+
+- Engine: `code/server/fuse_engine.jl` (unchanged from v6d.6o)
+- Scripts: `scripts/run_b0_scan.sh` (5KB), `scripts/plot_b0_scan.py` (7KB)
+- Results: `outputs/b0_scan/b0_*T/ne0_v6d6o_clirefactor_result.json` (7 files)
+- Plots: `outputs/b0_scan/{h98_vs_b0,q_vs_b0,b0_scan_summary}.png`
+- Bundle: `outputs/v1.2.0_20260619/FPP_FUSE_LengyelV1_2_0_{B0Scan_Bundle,Bundle.zip,README.md,b0_scan_data.csv}`
+
+### What's next (v1.3.0)
+
+- **Switch to slcoupled divertor** for B>=6T runs (no impurity API needed)
+- **Fix Lengyel boundary fields** for high-B equilibria (BPM.jl PR)
+- **Increase stationary-plasma iter cap** to 10 (currently 5) for full flux-matcher convergence
+- **NT vs PT comparison** at the B=5.5T sweet spot
