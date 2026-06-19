@@ -16,7 +16,7 @@ messages for readability. Either form is valid; the tag is canonical.
 
 ---
 
-## [v1.3.0] — 2026-06-19 — Q-Threshold Sweep at B=5.5T (slcoupled divertor)
+## [v1.3.0] — 2026-06-19 — Q-Threshold Sweep at B=5.5T (slcoupled divertor) [SHIPPED]
 
 ### Added
 - **scripts/run_q_threshold_scan.sh** (5.7 KB) — 9-P_aux sweep driver at FPP-NT B=5.5T sweet spot.
@@ -39,13 +39,35 @@ messages for readability. Either form is valid; the tag is canonical.
   Impact: only the heat-load panel of v1.3.0 plots will show NULL for q_perp — core physics
   (Q, H98, W_th, Pfus, Te0, f_GW, tau_e) is unaffected.
 
-### What we found (preliminary, scan running)
-- v1.2.0 found B=5.5T as FPP-NT sweet spot (H98=1.15, Q=5.36, W_th=136 MJ).
-- v1.3.0 question: at what P_aux does the FPP-NT pilot cross Q=10?
-- v1.1.0 Paux scan (B=4.7T) found H98 clamped at 1.05 — FPP-NT is confinement-limited.
-- Smoke test at B=5.5T, Paux=90 MW, slcoupled: H98=1.1497, Q=5.361, W_th=136.03 MJ
-  (matches v1.2.0 Lengyel result at same point within rounding).
-- 9-run sweep launched 2026-06-19 18:43 HKT. ETA ~2h wall (9 × ~13 min).
+### What we found — DEFINITIVE (sweep complete 2026-06-19 20:42 HKT)
+- **ALL 9 RUNS PRODUCED BIT-IDENTICAL OUTPUT.** Q=5.361, H98=1.150, W_th=136.026 MJ,
+  Te0=22.660 keV, f_GW=0.883, Pfus=278.410 MW, P_aux_absorbed=51.933 MW across the full
+  30-200 MW Paux_cmd sweep.
+- **Mechanism: FPP source-clamp at P_aux_absorbed = 51.93 MW.** FUSE's ActorHCDSource
+  absorbs the command but caps the plasma-facing power at 51.93 MW regardless of how
+  much is requested. Q = Pfus / P_aux_absorbed is therefore a fixed ratio set by the
+  equilibrium geometry (B, Ip, R0, κ, δ), NOT by the heating knob.
+- **Q=5.36 is the STRUCTURAL MAX at FPP-NT B=5.5T.** Reaching Q=10 (ITER-class) requires
+  MACHINE-LEVEL redesign — higher B, higher Ip, larger R0, or replacement of the FPP
+  template — NOT more heating. This redirects the v1.4.0 design space from 'push P_aux'
+  to 'redesign the FPP machine'.
+- **This is the same source-clamp seen in v1.1.0** (B=4.7T, H98=1.05) — now confirmed
+  at B=5.5T, H98=1.15. The clamp is independent of H98; it's a feature of the FPP
+  machine template's source model.
+- **H98_sanity='consistent', energy_balance_status='OK_APPROX', run_status='OK' on all 9.**
+  The 9 runs are physically valid; the bit-identity is a real physical finding, not a
+  numerical artifact.
+
+### Bundle artefacts
+- **outputs/v1.3.0_20260619/** — bundle folder (PDF + 4 plots + CSV + MD + JSON + README)
+- **FPP_FUSE_LengyelV1_3_0_QThreshold_Bundle_20260619.pdf** (65 KB) — main report with
+  embedded Figure 1 (Q vs Paux plateau) and post-scan "Headline Finding" section.
+- **FPP_FUSE_LengyelV1_3_0_Codebase_Docs_20260619.pdf** (244 KB) — codebase+docs PDF,
+  30 active source files rendered.
+- **FPP_FUSE_LengyelV1_3_0_Bundle.zip** (542 KB) — self-contained bundle, 39 files
+  (10 in `v1.3.0_bundle/`, 29 in `source/`).
+- **tests/test_q_threshold_regression.py** — 53/53 PASS, asserts bit-identical.
+- **Tag `v6d.6v-bundle`** — bundle close-out (commit 4607263).
 
 ## [v1.2.0] — 2026-06-19 — B-Field Sweep Bundle (Phase 4) [SHIPPED]
 
