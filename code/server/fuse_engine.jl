@@ -3,6 +3,8 @@
 # v2: mirror of fuse_sandbox_patched_20260613_v2.jl — applies q95, exposes
 # NT H98 knob, returns source-tagged Pfus/Paux/delta and a run_status flag
 # so the web frontend can render status-aware UI (no silent fallback mixing).
+# v6d.6x (2026-06-26): adds --r0 major-radius override for v1.5.0-3d design matrix.
+# Only R0 changes; minor radius a stays at FPP value, so aspect ratio A=R0/a shifts.
 
 using FUSE
 using Plots
@@ -46,6 +48,7 @@ const FLAG_SPEC = [
     ("--ar-fraction",     :float,  s -> parse(Float64, s)),
     ("--bulk-impurity",   :symbol, s -> Symbol(s)),
     ("--heat-spread",     :float,  s -> parse(Float64, s)),
+    ("--r0",              :float,  s -> parse(Float64, s)),
     ("--output-dir",      :str,    identity),
     # Bare flags (no value) — handled separately below; just listed for --help
 ]
@@ -75,6 +78,7 @@ const FLAG_TABLE = Dict{String, Tuple{Symbol, Symbol, Function}}(
      "--ar-fraction"    => (:ar_fraction,    :float,  s -> parse(Float64, s)),
      "--bulk-impurity"  => (:bulk_impurity,  :symbol, s -> Symbol(s)),
      "--heat-spread"    => (:heat_spread,    :float,  s -> parse(Float64, s)),
+     "--r0"             => (:r0,             :float,  s -> parse(Float64, s)),
      "--output-dir"     => (:output_dir,     :str,    identity)])
 
 function parse_args()
@@ -97,6 +101,7 @@ function parse_args()
         :ar_fraction    => 0.0,    # argon (impurity) fraction in core
         :bulk_impurity  => missing, # override FPP default :Kr (:Ne/:Ar/:W/:Be). missing = use FPP default
         :heat_spread    => 1.0,    # heat flux expansion factor in private flux region
+        :r0             => missing, # major radius override (m). missing = FPP default (~4.9 m). Changes aspect ratio A=R0/a.
         :output_dir     => "",     # Windows-side mirror dir (e.g. /mnt/c/Users/.../outputs/<run>). Empty = no mirror.
     )
     queue = collect(ARGS)  # copy to mutable queue
@@ -135,6 +140,7 @@ FUSE FPP-Lengyel engine CLI flags:
   --ar-fraction VAL     Argon core fraction (default: 0.0)
   --bulk-impurity SYM   :Ne | :Ar | :W | :Be (default: missing = FPP default :Kr)
   --heat-spread VAL     Heat flux expansion factor (default: 1.0)
+  --r0 METERS          Major radius override (default: missing = FPP default ~4.9 m). Changes aspect ratio.
   --output-dir PATH     Windows-side mirror dir (default: empty)
 
 Boolean flags accept: 1/true/yes/on (case-insensitive). Bare flag (no value) is invalid.
@@ -270,6 +276,21 @@ ini.equilibrium.δ = params[:delta]
 try
     ini.equilibrium.q95 = params[:q95]
 catch
+end
+
+# R0 override. FUSE.case_parameters hardcodes the FPP geometry (R0 ~ 4.9 m,
+# ϵ ~ 0.38, A = 1/ϵ ~ 2.65). The --r0 flag lets us explore compact (R0 < 4.9)
+# and large (R0 > 4.9) variants. Note: only R0 changes — minor radius a = ϵ·R0
+# scales with R0 (FPP aspect ratio is held fixed), so A = 1/ϵ stays constant.
+# Downstream flux-matcher adapts the equilibrium; the result is self-consistent
+# in shape but the absolute plasma volume scales with R0^3.
+if !ismissing(params[:r0])
+    old_r0 = ini.equilibrium.R0
+    old_eps = ini.equilibrium.ϵ
+    new_a = old_eps * params[:r0]
+    ini.equilibrium.R0 = params[:r0]
+    A_new = 1.0 / old_eps
+    println("[engine] [r0] override: $(round(old_r0, digits=3)) m → $(params[:r0]) m; a scales ϵ·R0 → $(round(new_a, digits=3)) m; A = 1/ϵ = $(round(A_new, digits=2)) (held fixed, was $(round(1.0/old_eps, digits=2)))")
 end
 
 # Bulk-impurity override. FPP.jl:73 hardcodes ini.core_profiles.impurity = :Kr,
