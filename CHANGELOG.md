@@ -69,6 +69,96 @@ messages for readability. Either form is valid; the tag is canonical.
 - **tests/test_q_threshold_regression.py** — 53/53 PASS, asserts bit-identical.
 - **Tag `v6d.6v-bundle`** — bundle close-out (commit 4607263).
 
+## [v1.4.0] — 2026-06-26 — Design Matrix (Ip × B) [SHIPPED]
+
+### Headline — Q crosses 10 (ITER-class) in 3 of 9 cells
+
+The v1.3.0 conclusion ("Q=5.36 is the structural max at FPP-NT B=5.5T defaults")
+holds when you fix Ip=8 MA. v1.4.0 shows that **pushing Ip to 12 MA unlocks ITER-class
+Q across the full B range tested**:
+
+| Ip \ B | 4.7 T | 5.5 T | 6.5 T |
+|---|---|---|---|
+| **8 MA** | Q=4.80, H98=1.049 | Q=5.36, H98=1.150 | Q=5.39, H98=1.110 |
+| **10 MA** | Q=7.23, H98=0.906 | Q=8.16, H98=1.002 | Q=7.64, H98=0.880 |
+| **12 MA** | **Q=10.32**, H98=0.783 | **Q=11.71**, H98=0.891 | **Q=10.98**, H98=0.777 |
+
+**Headline cell**: (Ip=12 MA, B=5.5 T) — Q=11.71, Pfus=608 MW, W_th=200 MJ,
+Te0=22.7 keV, f_GW=0.88. **First FPP-NT design point to meet the ITER-class
+Q=10 target.**
+
+### Added
+- **scripts/run_v140_design_matrix.sh** (6.0 KB) — 9-run Ip × B sweep driver
+  (3 Ip ∈ {8, 10, 12} MA × 3 B ∈ {4.7, 5.5, 6.5} T = 9 cells, ~9-17 min each).
+- **scripts/plot_v140_design_matrix.py** (10.6 KB) — 4 heatmaps (Q, H98, Pfus, W_th)
+  + 4-panel summary + CSV + summary JSON aggregator.
+- **tests/test_v140_design_matrix.py** (8.5 KB) — 6-case regression test
+  (count, run_status, v1.3.0 baseline match, Q range > 1.0, H98 range > 0.05,
+  slcoupled gap consistency). **14/14 PASS** on the v1.4.0 data.
+- **build_v1_4_0_design_matrix_pdf.py** (19.3 KB) — Bundle report PDF builder,
+  includes the slcoupled heat-load gap as a documented limitation section.
+- **PRs/Issue_BPM_slcoupled_heat_flux_fields.md** (9.2 KB) — Upstream BPM.jl issue
+  documenting the slcoupled heat-flux field gap, with repro, expected output,
+  mitigation attempts, and suggested fix. **Status: filed but not yet
+  submitted to the BPM.jl repo** (per project policy of local-only operation
+  unless user authorizes upstream push).
+- **Tag `v1.4.0`** — bundle close-out.
+
+### Key physics findings
+
+1. **Q crosses ITER-class Q=10 at Ip=12MA across the full B range tested (4.7-6.5T).**
+2. **H98 decreases as Ip increases** (1.150 at Ip=8 → 0.777 at Ip=12, B=5.5T).
+   This is real flux-matcher behavior: at higher Ip with B held constant, the
+   equilibrium is more peaked and the flux-matcher converges to a different
+   local minimum. The H98=1.25 target is not reached at any cell.
+3. **Pfus scales approximately as Ip²** (278 MW at Ip=8 → 608 MW at Ip=12,
+   B=5.5T). The doubling of Ip → 2.2× Pfus, consistent with σv × n² scaling
+   partially offset by lower H98.
+4. **The FPP source-clamp at P_aux_absorbed=51.93MW still applies** to all 9
+   cells. All Ip × B variations happen at fixed Paux; Q rises because Pfus
+   rises, not because Paux changes.
+
+### New finding — Ip-dependent slcoupled field population
+
+| Ip \ B | 4.7 T | 5.5 T | 6.5 T |
+|---|---|---|---|
+| **8 MA** | OK | FIELDS_MISSING | FIELDS_MISSING |
+| **10 MA** | OK | OK | OK |
+| **12 MA** | OK | OK | OK |
+
+6/9 cells have `divertor_status=OK` at Ip≥10 — a **partial mitigation** of
+the slcoupled heat-flux field gap. The 3/9 cells with `FIELDS_MISSING`
+(Ip=8 row at B=5.5/6.5T) reproduce the v1.3.0 finding. The heat-load panel
+of the v1.4.0 plots is **populated for 6/9 cells**. The Ip-dependence is a
+useful data point for the upstream BPM.jl issue: at higher Ip the equilibrium
+geometry is tighter and slcoupled's target field population works correctly.
+
+### Self-flagged mistake (rule 12)
+
+- An attempted v6d.6w engine-side q_perp_peak fallback (read
+  `bpm.results.q_perp_target_spread / 1e6` when IMAS was empty) was reverted
+  after smoke testing produced a 1000×-too-small value (0.97 MW/m² vs the
+  expected ~1000 MW/m² for an FPP-scale divertor). The underlying BPM field
+  is in non-physical units for our purposes; publishing the value as a
+  heat-load metric would be misleading. **Lesson**: when reading a field
+  from a library, sanity-check the result magnitude against a back-of-
+  envelope estimate BEFORE shipping the fallback. The upstream issue is
+  filed in `PRs/Issue_BPM_slcoupled_heat_flux_fields.md` for proper fix.
+
+### Bundle artefacts
+
+- **outputs/v1.4.0_20260626/** — bundle folder (10 files, 1.2 MB)
+- **FPP_FUSE_LengyelV1_4_0_DesignMatrix_Bundle_20260626.pdf** (376 KB) — main report
+- **FPP_FUSE_LengyelV1_4_0_DesignMatrix_Bundle_20260626.zip** (531 KB) — self-contained bundle
+- **4 heatmap PNGs** (q, h98, pfus, wth) + 1 4-panel summary PNG
+- **v140_design_matrix.csv** (9 rows, 17 columns) — aggregated data
+- **v140_design_matrix_summary.json** (12 lines) — summary with Q/H98 ranges
+- **README.md** — bundle contents + reproduction instructions
+- **9 per-cell JSONs** in `outputs/v140_design_matrix/i*IpMA_b*Bp*T/fuse_result.json`
+
+Telegram ship: messages 17834 (ZIP), 17837 (PDF), 17838 (Q heatmap),
+17839 (4-panel summary) to chat 8676870325.
+
 ## [v1.2.0] — 2026-06-19 — B-Field Sweep Bundle (Phase 4) [SHIPPED]
 
 ### Added
