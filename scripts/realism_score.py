@@ -403,15 +403,21 @@ def _print_one(path: Path, d: dict, prof: dict, json_only: bool, csv_out) -> Non
 
 def _expand_targets(targets: list[Path]) -> list[Path]:
     """Expand any directory entries by globbing for *_result.json under them."""
-    out = []
+    out: list[Path] = []
+    seen: set[Path] = set()
     for t in targets:
         if t.is_dir():
-            for sub in sorted(t.rglob("*_result.json")):
-                out.append(sub)
-            for sub in sorted(t.rglob("fuse_result.json")):
-                out.append(sub)
+            for pat in ("*_result.json", "fuse_result.json"):
+                for sub in sorted(t.rglob(pat)):
+                    rp = sub.resolve()
+                    if rp not in seen:
+                        seen.add(rp)
+                        out.append(sub)
         elif t.exists():
-            out.append(t)
+            rp = t.resolve()
+            if rp not in seen:
+                seen.add(rp)
+                out.append(t)
         else:
             print(f"!! not found: {t}", file=sys.stderr)
     return out
