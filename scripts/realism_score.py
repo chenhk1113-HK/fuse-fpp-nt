@@ -121,30 +121,13 @@ PROFILES = {
 
 # ---------- low-level field helpers -------------------------------------------
 
-def _f(d: dict, *keys: str, default=None) -> Any:
-    """Get the first finite numeric value from any of the listed keys.
+"""Local module alias for the shared helpers imported from _common.
 
-    Strings that parse as numbers are accepted; lists/tuples are skipped;
-    NaN/Inf are treated as missing. Returns `default` if none of the keys
-    yields a usable number.
-    """
-    for k in keys:
-        if k in d and d[k] is not None:
-            v = d[k]
-            if isinstance(v, str):
-                try:
-                    v = float(v)
-                except (TypeError, ValueError):
-                    continue
-            if isinstance(v, (int, float)):
-                f = float(v)
-                if math.isfinite(f):
-                    return f
-    return default
-
-
-def _is_neg_tri(delta: float | None) -> bool:
-    return delta is not None and delta < 0.0
+We re-export _f, _is_neg_tri, _read_json, and _expand_targets so the
+existing call sites in this file (which all use bare names) don't
+have to change. The shared implementations live in scripts/_common.py.
+"""
+from _common import _f, _is_neg_tri, _read_json, _expand_targets  # noqa: F401,F811
 
 
 # ---------- individual checks -------------------------------------------------
@@ -366,16 +349,6 @@ def score_one(d: dict, prof: dict) -> dict:
     }
 
 
-def _read_json(path: Path) -> tuple[dict | None, str | None]:
-    try:
-        with open(path) as f:
-            return json.load(f), None
-    except json.JSONDecodeError as e:
-        return None, f"JSON decode error: {e}"
-    except OSError as e:
-        return None, f"I/O error: {e}"
-
-
 def _print_one(path: Path, d: dict, prof: dict, json_only: bool, csv_out) -> None:
     res = score_one(d, prof)
     if json_only:
@@ -399,28 +372,6 @@ def _print_one(path: Path, d: dict, prof: dict, json_only: bool, csv_out) -> Non
         print(f"  [{marker}] {c['check']:<18}  {c['message']}")
     print(f"-- verdict: {res['verdict']} "
           f"({res['n_pass']} pass / {res['n_warn']} warn / {res['n_fail']} fail)")
-
-
-def _expand_targets(targets: list[Path]) -> list[Path]:
-    """Expand any directory entries by globbing for *_result.json under them."""
-    out: list[Path] = []
-    seen: set[Path] = set()
-    for t in targets:
-        if t.is_dir():
-            for pat in ("*_result.json", "fuse_result.json"):
-                for sub in sorted(t.rglob(pat)):
-                    rp = sub.resolve()
-                    if rp not in seen:
-                        seen.add(rp)
-                        out.append(sub)
-        elif t.exists():
-            rp = t.resolve()
-            if rp not in seen:
-                seen.add(rp)
-                out.append(t)
-        else:
-            print(f"!! not found: {t}", file=sys.stderr)
-    return out
 
 
 def main(argv: list[str] | None = None) -> int:

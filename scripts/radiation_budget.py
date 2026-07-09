@@ -61,22 +61,10 @@ from typing import Any
 
 
 # ---------- low-level field helpers -------------------------------------------
-
-def _f(d: dict, *keys: str, default=None) -> Any:
-    """Get the first finite numeric value from any of the listed keys."""
-    for k in keys:
-        if k in d and d[k] is not None:
-            v = d[k]
-            if isinstance(v, str):
-                try:
-                    v = float(v)
-                except (TypeError, ValueError):
-                    continue
-            if isinstance(v, (int, float)):
-                f = float(v)
-                if math.isfinite(f):
-                    return f
-    return default
+# Re-exported from _common so existing call-sites using bare `_f`, `_read_json`,
+# `_expand_targets` keep working. The shared implementations live in
+# scripts/_common.py.
+from _common import _f as _f, _read_json as _read_json, _expand_targets as _expand_targets  # noqa: F401,F811
 
 
 # ---------- impurity line-radiation coefficient table -------------------------
@@ -333,16 +321,6 @@ def budget_one(d: dict) -> dict:
     }
 
 
-def _read_json(path: Path) -> tuple[dict | None, str | None]:
-    try:
-        with open(path) as f:
-            return json.load(f), None
-    except json.JSONDecodeError as e:
-        return None, f"JSON decode error: {e}"
-    except OSError as e:
-        return None, f"I/O error: {e}"
-
-
 def _format_components(b: dict) -> str:
     """Format a per-component budget for the text report."""
     lines = []
@@ -392,27 +370,6 @@ def _print_one(path: Path, b: dict, csv_out) -> None:
         return
     print(f"\n=== {path} ===")
     print(_format_components(b))
-
-
-def _expand_targets(targets: list[Path]) -> list[Path]:
-    out: list[Path] = []
-    seen: set[Path] = set()
-    for t in targets:
-        if t.is_dir():
-            for pat in ("*_result.json", "fuse_result.json"):
-                for sub in sorted(t.rglob(pat)):
-                    rp = sub.resolve()
-                    if rp not in seen:
-                        seen.add(rp)
-                        out.append(sub)
-        elif t.exists():
-            rp = t.resolve()
-            if rp not in seen:
-                seen.add(rp)
-                out.append(t)
-        else:
-            print(f"!! not found: {t}", file=sys.stderr)
-    return out
 
 
 def main(argv: list[str] | None = None) -> int:

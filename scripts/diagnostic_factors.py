@@ -48,22 +48,9 @@ from pathlib import Path
 from typing import Any
 
 
-# ---------- field helpers (local copy; matches realism_score's _f) ------------
-
-def _f(d: dict, *keys: str, default=None) -> Any:
-    for k in keys:
-        if k in d and d[k] is not None:
-            v = d[k]
-            if isinstance(v, str):
-                try:
-                    v = float(v)
-                except (TypeError, ValueError):
-                    continue
-            if isinstance(v, (int, float)):
-                f = float(v)
-                if math.isfinite(f):
-                    return f
-    return default
+# ---------- field helpers (re-exported from _common; bare-name compat) ----
+from _common import _f as _f, _read_json as _read_json, _expand_targets as _expand_targets  # noqa: F401,F811
+from _common import greenwald_density_1e20  # noqa: F401
 
 
 # ---------- NT-H98 correction ------------------------------------------------
@@ -235,11 +222,9 @@ def cross_machine_table() -> list[dict]:
     """Render the cross-machine operating-point table as a list of dicts."""
     out = []
     for label, B0, Ip, R0, a, ne_avg, q95, delta, kappa, Paux, NT_first in CROSS_MACHINES:
-        # Greenwald density in PRACTICAL units (n in 10^20 m^-3, Ip in MA, a in m):
-        #     n_GW [10^20 m^-3] = Ip_MA / (π a²)
-        # This is the literature convention; do NOT multiply Ip by 10^6.
-        n_gw_SI = Ip * 1e6 / (math.pi * a * a)   # for reference / display
-        n_gw_1e20 = Ip / (math.pi * a * a) if a > 0 else None   # practical units
+        # Greenwald density in PRACTICAL units (n in 10^20 m^-3, Ip in MA, a in m).
+        # Shared helper: greenwald_density_1e20(Ip, a) → n_GW [10^20 m^-3].
+        n_gw_1e20 = greenwald_density_1e20(Ip, a)
         f_gw = ne_avg / n_gw_1e20 if (n_gw_1e20 and n_gw_1e20 > 0) else None
         R_a = R0 / a if a > 0 else None
         P_over_R = Paux / R0 if R0 > 0 else None
@@ -273,37 +258,6 @@ def diagnostic_one(d: dict) -> dict:
         "h98_nt_correction": h98_nt_correction(d),
         "bootstrap":         bootstrap_fraction(d),
     }
-
-
-def _read_json(path: Path) -> tuple[dict | None, str | None]:
-    try:
-        with open(path) as f:
-            return json.load(f), None
-    except json.JSONDecodeError as e:
-        return None, f"JSON decode error: {e}"
-    except OSError as e:
-        return None, f"I/O error: {e}"
-
-
-def _expand_targets(targets: list[Path]) -> list[Path]:
-    out: list[Path] = []
-    seen: set[Path] = set()
-    for t in targets:
-        if t.is_dir():
-            for pat in ("*_result.json", "fuse_result.json"):
-                for sub in sorted(t.rglob(pat)):
-                    rp = sub.resolve()
-                    if rp not in seen:
-                        seen.add(rp)
-                        out.append(sub)
-        elif t.exists():
-            rp = t.resolve()
-            if rp not in seen:
-                seen.add(rp)
-                out.append(t)
-        else:
-            print(f"!! not found: {t}", file=sys.stderr)
-    return out
 
 
 def _print_one(path: Path, res: dict) -> None:
