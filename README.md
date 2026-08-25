@@ -1,10 +1,36 @@
 # FUSE Negative-Triangularity FPP Study — Source Bundle
 
-Session: 2026-06-15
+Session: 2026-06-15 (initial sandbox) → 2026-08-25 (cycle-6/7/8 realism-iteration ship)
 Operator: K Lam / Hermes
 Engine: FUSE v1.1.3 (lR86C), WSL2 Ubuntu on Windows 10 host
 
-## Contents
+---
+
+## 🚨 **Current state — please read `README-cycle6.md` first**
+
+This repository is at **`wip/v6d.7-realism`**, commit `f6cb400`, **40/40 unit tests GREEN**.
+The cycle-6/7/8 realism-iteration work (cross-pollination against Brown et al. 2026
+levitated-dipole DT reactor paper, plus reviewer-audit follow-ups) is the active development line.
+
+**👉 For the authoritative current description, see [`README-cycle6.md`](README-cycle6.md).**
+
+That doc has:
+- Standing-version metrics (engine MD5, branch, commit, cycle count, test totals)
+- File index (narrative docs, scripts, tests, engine backups)
+- End-to-end CLI workflow (engine run → realism_score → radiation_budget → diagnostic_factors)
+- Per-test physics-invariant inventory (all 40 tests)
+- Mnemosyne recall cheatsheet for cross-session memory
+- Explicit "what this README does NOT promise" section (structural-validation caveat)
+
+**👉 New visitors — please read these two documents first:**
+- **[`ABSTRACT.md`](ABSTRACT.md)** — key findings summary (Q crosses 10 in four ways, NT-depth REFUTED, Bohm/gyro-Bohm consistency, dipole 5/7 cross-machine regression, dipole/FPP wall-loading ratio).
+- **[`DISCLAIMER.md`](DISCLAIMER.md)** — AI-assisted provenance. **This entire repo was generated out of personal curiosity by an operator with no formal training in plasma physics, using Hermes Agent with MiniMax M3 as the primary coder and other AI systems as reviewers. Everything in this repo should be independently verified before being cited or relied upon.**
+
+The remainder of THIS file is the **historical June-15 session log** kept for archaeology. The Tier-1 / Tier-2 sweep runners referenced below are from the original 2026-06-15 NT-sweep work, not the realism iteration.
+
+---
+
+## Contents (historical, 2026-06-15 session)
 
 ```
 fuse-sandbox-nt/
