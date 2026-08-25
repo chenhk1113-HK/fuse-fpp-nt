@@ -819,6 +819,13 @@ def build_synthetic_dipole_json(reactor_name: str = "Dipole Reactor A") -> dict:
         "H98":              1.05,       # INFERRED — dipole has no H98
         "H98_target":       1.0,        # INFERRED
         "q95_actual":       4.0,
+        # Cycle-7 addendum: reviewer's T1-1 — promote "_synthetic" underscore
+        # convention to a discoverable top-level boolean. Downstream parsers
+        # can check either key (backward compat via `_synthetic` alias below).
+        "synthetic_construction": True,
+        # Backward-compat alias for the underscore-prefix convention.
+        # Existing test fixtures and any external parsers checking
+        # `d["_synthetic"]` continue to work.
         "_synthetic":       True,
         "_source":          "build_synthetic_dipole_json in scripts/diagnostic_factors.py",
         "_reactor_paper":   r["source"],
@@ -1119,6 +1126,21 @@ def main(argv: list[str] | None = None) -> int:
     # ----- cycle-6 cross-pollination channels (require FPP result JSON) -----
     # --dipole-residual does NOT need an input JSON (uses synthetic)
     if args.dipole_residual:
+        # Cycle-7 addendum: reviewer's T1-1 — runtime warning banner.
+        # The existing CLI output already documents the synthetic nature
+        # but a top-of-page banner makes it impossible for a downstream
+        # parser/reader to miss the caveat.
+        print()
+        print("=" * 72)
+        print("WARNING: --dipole-residual uses SYNTHETIC data (reviewer T1-1).")
+        print("  All plasma profiles (B0_T, Ti0_keV, Te0_keV, ne, Prad_tot_MW, ...)")
+        print("  are INFERRED, not published in Brown et al. 2026. The reactor-level")
+        print("  totals (P_fus, P_aux, P_net, R_cm, R_fw, geometry) ARE verbatim from")
+        print("  Table 5; everything else is engineering estimate. Pass/fail pattern is")
+        print("  informative for cross-machine regression, not validation.")
+        print(f"  Detect programmatically via synthetic_construction: true on the JSON")
+        print("  (legacy alias _synthetic: true also accepted).")
+        print("=" * 72)
         for r_name in ["Dipole Reactor A", "Dipole Reactor B"]:
             res = dipole_residual_after_realism_score(r_name)
             if "error" in res:

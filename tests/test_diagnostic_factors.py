@@ -325,6 +325,37 @@ def test_cross_machine_with_dipole() -> None:
     _pass(f"11 rows = 8 tokamak + 1 divider + 2 dipole; dipole rows schema-clean (None for tokamak-NA fields)")
 
 
+# ---------- cycle-7 addendum tests (2026-08-25, reviewer T1-1 + T2.2) -----
+
+def test_synthetic_construction_top_level_boolean() -> None:
+    """Reviewer T1-1: synthetic dipole JSON now carries a discoverable top-level
+    `synthetic_construction: True` boolean (not just the underscore-prefix
+    `_synthetic` convention). Backward-compat alias `_synthetic` preserved.
+
+    Both keys must be present and equal for any version of `build_synthetic_dipole_json`.
+    """
+    print("\n[synthetic_construction top-level boolean — reviewer T1-1]")
+    syn = df.build_synthetic_dipole_json("Dipole Reactor A")
+    assert syn.get("synthetic_construction") is True, (
+        f"synthetic_construction must be top-level True, "
+        f"got {syn.get('synthetic_construction')!r}"
+    )
+    # Backward-compat alias
+    assert syn.get("_synthetic") is True, (
+        f"backward-compat alias _synthetic must still be True, "
+        f"got {syn.get('_synthetic')!r}"
+    )
+    # Source attribution preserved
+    assert "_source" in syn
+    # Inferred vs published field classification preserved
+    assert "B0_T" in syn["_inferred_fields"]
+    assert "Pfus_MW" in syn["_published_fields"]
+    _pass(
+        f"synthetic_construction={syn['synthetic_construction']} (top-level) + "
+        f"_synthetic={syn['_synthetic']} (alias). Both keys present, backward compat preserved."
+    )
+
+
 # ---------- cycle-6 cross-pollination tests ---------------------------------
 
 def test_kalpha_internal_consistency() -> None:
@@ -437,6 +468,7 @@ def main() -> int:
     test_kalpha_internal_consistency()
     test_kalpha_vs_dipole_benchmark()
     test_dipole_residual_reactor_a()
+    test_synthetic_construction_top_level_boolean()
     print("\n=== ALL PASS ===")
     return 0
 
