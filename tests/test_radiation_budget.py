@@ -136,6 +136,55 @@ def test_line_radiation_high_T_edge_guard() -> None:
     _pass(f"high-T guard: P_line = {p:.3f} MW = 0.25×bare ({bare:.3f})")
 
 
+# ---------- cycle-8 addendum test (reviewer fuse10.docx T1-3) ----------
+
+def test_edge_volume_fraction_cli_override() -> None:
+    """Reviewer T1-3: edge_volume_fraction is now CLI-overridable for sensitivity
+    sweeps. Default 0.25; the chosen value appears in the WARN message
+    and is returned in `budget_one()['edge_volume_fraction_used']`.
+    """
+    print("\n[edge_volume_fraction CLI override — reviewer T1-3]")
+    d = _baseline()  # Te = 21 keV triggers the edge guard
+    sym, f_imp = rb._select_impurity_species(d)
+    L = rb._l_line_interp(sym, d["Te0_keV"])
+    bare = L * d["ne0"] * (f_imp * d["ne0"]) * d["plasma_volume_m3"] * 1e-6
+
+    # Default 0.25 unchanged
+    p_default, m_default = rb.line_radiation_MW(d)
+    assert abs(p_default - 0.25 * bare) / (0.25 * bare) < 1e-6, (
+        f"default edge fraction must give 0.25×bare, got {p_default:.3f}"
+    )
+    assert "edge_volume_fraction=0.25" in m_default, (
+        f"WARN message must surface the default fraction (0.25), got: {m_default!r}"
+    )
+
+    # CLI override 0.10 — quarter the contribution, message surfaces new value
+    p_low, m_low = rb.line_radiation_MW(d, edge_volume_fraction=0.10)
+    assert abs(p_low - 0.10 * bare) / (0.10 * bare) < 1e-6, (
+        f"override 0.10 must give 0.10×bare, got {p_low:.3f}"
+    )
+    assert "edge_volume_fraction=0.10" in m_low, (
+        f"WARN message must surface the override value (0.10), got: {m_low!r}"
+    )
+
+    # CLI override 0.50 — twice the default, message surfaces new value
+    p_high, m_high = rb.line_radiation_MW(d, edge_volume_fraction=0.50)
+    assert abs(p_high - 0.50 * bare) / (0.50 * bare) < 1e-6, (
+        f"override 0.50 must give 0.50×bare, got {p_high:.3f}"
+    )
+    assert "edge_volume_fraction=0.50" in m_high
+
+    # budget_one() surfaces the audit trail
+    b = rb.budget_one(d, edge_volume_fraction=0.42)
+    assert b["edge_volume_fraction_used"] == 0.42, (
+        f"budget_one must surface audit trail, got {b['edge_volume_fraction_used']}"
+    )
+    _pass(
+        f"CLI override works: 0.25×bare={p_default:.3f}, 0.10×bare={p_low:.3f}, "
+        f"0.50×bare={p_high:.3f} MW. budget_one audit trail=0.42."
+    )
+
+
 def test_line_radiation_unknown_species() -> None:
     print("\n[line_radiation unknown species]")
     d = _baseline()
@@ -276,6 +325,7 @@ def main() -> int:
     test_budget_one()
     test_select_impurity_priority()
     test_l_line_interp_rolloff()
+    test_edge_volume_fraction_cli_override()
     test_real_result_json_parses()
     print("\n=== ALL PASS ===")
     return 0

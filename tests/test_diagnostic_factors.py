@@ -356,6 +356,60 @@ def test_synthetic_construction_top_level_boolean() -> None:
     )
 
 
+# ---------- cycle-8 addendum test (reviewer fuse10.docx T1-5) ----------
+
+def test_dipole_constants_at_module_top() -> None:
+    """Reviewer T1-5: ip_eq_MA + P_SOL proxy fraction moved to top-level
+    constants block so sensitivity sweeps hit one place.
+
+    Asserts:
+      - DIPOLE_TOKAMAK_EQUIVALENT_IP_MA exists and is a float
+      - DIPOLE_PSOL_PROXY_FRAC_FUSION exists and is a float
+      - DIPOLE_PRAD_FRAC_PHEAT exists and is a float
+      - dipole_residual_after_realism_score uses them (delta_N note field
+        surfaces the placeholder value via constant)
+    """
+    print("\n[dipole constants at module top — reviewer T1-5]")
+    # Top-level constants exist
+    assert hasattr(df, "DIPOLE_TOKAMAK_EQUIVALENT_IP_MA"), (
+        "DIPOLE_TOKAMAK_EQUIVALENT_IP_MA not at module top"
+    )
+    assert hasattr(df, "DIPOLE_PSOL_PROXY_FRAC_FUSION"), (
+        "DIPOLE_PSOL_PROXY_FRAC_FUSION not at module top"
+    )
+    assert hasattr(df, "DIPOLE_PRAD_FRAC_PHEAT"), (
+        "DIPOLE_PRAD_FRAC_PHEAT not at module top"
+    )
+    ip_eq = df.DIPOLE_TOKAMAK_EQUIVALENT_IP_MA
+    psol  = df.DIPOLE_PSOL_PROXY_FRAC_FUSION
+    prad  = df.DIPOLE_PRAD_FRAC_PHEAT
+    assert isinstance(ip_eq, float) and 0.0 < ip_eq < 50.0, (
+        f"DIPOLE_TOKAMAK_EQUIVALENT_IP_MA out of plausible range: {ip_eq}"
+    )
+    assert isinstance(psol, float) and 0.0 < psol < 1.0, (
+        f"DIPOLE_PSOL_PROXY_FRAC_FUSION out of (0,1): {psol}"
+    )
+    assert isinstance(prad, float) and 0.0 < prad < 1.0, (
+        f"DIPOLE_PRAD_FRAC_PHEAT out of (0,1): {prad}"
+    )
+
+    # dipole_residual_after_realism_score surfaces the placeholder value
+    res = df.dipole_residual_after_realism_score("Dipole Reactor A")
+    beta_chk = res["realism_score_results"]["beta_n_no_wall"]
+    assert f"I_p_MA={ip_eq}" in beta_chk["note"], (
+        f"beta_n note must surface I_p_MA={ip_eq}; got: {beta_chk['note']!r}"
+    )
+    # Power-balance must surface PSOL proxy fraction
+    pwr_chk = res["realism_score_results"]["power_balance"]
+    assert f"{psol}*Pfus" in pwr_chk["note"], (
+        f"power_balance note must surface {psol}*Pfus; got: {pwr_chk['note']!r}"
+    )
+    _pass(
+        f"top-level dipole constants: I_p_MA={ip_eq}, P_SOL_frac_fusion={psol}, "
+        f"Prad_frac_Pheat={prad} — surfaced in beta_n and power_balance notes."
+    )
+
+
 # ---------- cycle-6 cross-pollination tests ---------------------------------
 
 def test_kalpha_internal_consistency() -> None:
@@ -469,6 +523,7 @@ def main() -> int:
     test_kalpha_vs_dipole_benchmark()
     test_dipole_residual_reactor_a()
     test_synthetic_construction_top_level_boolean()
+    test_dipole_constants_at_module_top()
     print("\n=== ALL PASS ===")
     return 0
 

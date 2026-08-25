@@ -1,10 +1,10 @@
 # README-cycle6.md — FUSE FPP-NT Cycle-6 Index
 
-**Date:** 2026-08-25 SGT (cycle-6 ship + cycle-7 addendum)
+**Date:** 2026-08-25 SGT (cycle-6 ship + cycle-7 addendum + cycle-8 addendum)
 **Project:** FUSE FPP-NT (negative-triangularity tokamak simulation)
-**Standing version:** `wip/v6d.7-realism` @ commit `b343798` (cycle-6) → cycle-7 addendum (this doc)
-**Engine:** v6d.6o-clirefactor (md5 `7156dc72...`, untouched by cycle-6 or cycle-7)
-**Test totals:** **37 tests** across 3 files (10 + 11 + 16) — see §"Test inventory" below.
+**Standing version:** `wip/v6d.7-realism` @ commit `b343798` (cycle-6) → cycle-7 addendum → cycle-8 addendum (this version)
+**Engine:** v6d.6o-clirefactor (md5 `7156dc72...`, untouched through cycle-6 + cycle-7 + cycle-8)
+**Test totals:** **40 tests** across 3 files (11 + 12 + 17) — see §"Test inventory" below.
 
 This README is the cycle-6 deliverable index per the **fuse10.docx** reviewer audit (Tier 3 items T3-1, T3-2, T3-3 — closed by this single doc).
 
@@ -115,7 +115,30 @@ python scripts/diagnostic_factors.py --dipole-residual
 ### Step 6 — Verify nothing regressed (single regression gate)
 ```bash
 ./scripts/run_all_realism_tests.sh
-# Output: 37 passing (10 + 11 + 16), exit 0 on green
+# Output: 40 passing (11 + 12 + 17), exit 0 on green
+```
+
+### Step 6b — Cycle-8 addendum: CLI sensitivity sweeps
+```bash
+# T1-3: edge-volume fraction sweep for line radiation at high Te_core
+python scripts/radiation_budget.py --edge-volume-fraction 0.10 outputs/*.json
+python scripts/radiation_budget.py --edge-volume-fraction 0.50 outputs/*.json
+# The chosen value appears in the text-report header and the CSV
+# `edge_volume_fraction_used` column for audit trail.
+
+# T1-4: detect thermal-only β_N proxy programmatically
+python -c "
+import json, scripts.realism_score as rs
+d = json.load(open('outputs/ne0_v6d6k_nanfix2_result.json'))
+res = rs.score_one(d, rs.PROFILES['default'])
+print(res['proxy_warnings'])  # [{'check': 'beta_n_no_wall', 'marker': 'PROXY', 'value': ...}]
+"
+# Downstream parsers can read `res['proxy_warnings']` to flag design-cert use.
+
+# T1-5: change dipole sensitivity constants in one place (scripts/diagnostic_factors.py top section)
+#   DIPOLE_TOKAMAK_EQUIVALENT_IP_MA  = 8.0   # beta_N denominator
+#   DIPOLE_PSOL_PROXY_FRAC_FUSION    = 0.20  # P_SOL = |Prad| + 0.20*Pfus
+#   DIPOLE_PRAD_FRAC_PHEAT           = 0.30  # |Prad| = 0.30*Pheat
 ```
 
 ### Step 7 — Long-term memory recall (Hermes-side)
@@ -131,7 +154,7 @@ mcp__mnemosyne__mnemosyne_recall('cycle-6 cross-pollination FPP-NT dipole k_alph
 
 Each test ID links to the function in its file. Use `python tests/<file>::<Txx>` to run a single test.
 
-### Cycle-1: `test_realism_score.py` (10 tests)
+### Cycle-1: `test_realism_score.py` (11 tests)
 
 | ID | Test | Physics invariant | Threshold |
 |---|---|---|---|
@@ -145,15 +168,16 @@ Each test ID links to the function in its file. Use `python tests/<file>::<Txx>`
 | T08 | `test_strictness_levels` | 3 strictness profiles (loose/default/strict) |  |
 | T09 | `test_score_one_composite` | score_one composes all 7 checks |  |
 | T10 | `test_real_result_json_is_readable` | Real FPP-baseline JSON parses without errors |  |
+| T11 | **`test_beta_n_proxy_warning_detected` (cycle-8)** | score_one's `proxy_warnings` list surfaces β_N as PROXY; message contains `PROXY:` substring |
 
-### Cycle-2: `test_radiation_budget.py` (11 tests)
+### Cycle-2: `test_radiation_budget.py` (12 tests)
 
 | ID | Test | Physics invariant |
 |---|---|---|
 | T01 | `test_bremsstrahlung` | brems = `5.35e-37 × ne² × Zeff × √Te × V` (NRL §4.6) |
 | T02 | `test_synchrotron_ratio` | sync = 0.10 × P_br (Alb 2010; range 0.05-0.30) |
 | T03 | `test_line_radiation_low_T` | L(T) interpolation, low-Te regime |
-| T04 | `test_line_radiation_high_T_edge_guard` | 25% edge-volume guard when Te > 5 keV |
+| T04 | `test_line_radiation_high_T_edge_guard` | 25% edge-volume guard when Te > 5 keV (cycle-8: CLI override) |
 | T05 | `test_line_radiation_unknown_species` | Fallback when ADAS lookup missing |
 | T06 | `test_line_radiation_no_impurity` | Zero line rad when no impurity (D/T only) |
 | T07 | `test_charge_exchange` | 0.10 × P_br (Stolter 2005, FPP-class) |
@@ -161,8 +185,9 @@ Each test ID links to the function in its file. Use `python tests/<file>::<Txx>`
 | T09 | `test_select_impurity_priority` | Priority order of measurement channels |
 | T10 | `test_real_result_json_parses` | Real FPP-baseline JSON parses; 4/4 channels valid |
 | T11 | `test_l_line_interp_rolloff` | Exponential rolloff for fully-stripped species |
+| T12 | **`test_edge_volume_fraction_cli_override` (cycle-8)** | CLI override 0.10 / 0.25 (default) / 0.50 all give correct × bare; `budget_one()` surfaces `edge_volume_fraction_used` |
 
-### Cycle-3 + 5 + 6 + 7: `test_diagnostic_factors.py` (16 tests)
+### Cycle-3 + 5 + 6 + 7 + 8: `test_diagnostic_factors.py` (17 tests)
 
 | ID | Test | Physics invariant |
 |---|---|---|
@@ -178,10 +203,11 @@ Each test ID links to the function in its file. Use `python tests/<file>::<Txx>`
 | T10 | `test_dipole_q_sci_consistency` | Reactor A: P_fus/P_aux = 14.99 ≈ Q_sci=15 (within 1%) |
 | T11 | `test_dipole_wall_loading` | Reactor A avg load = 0.17 MW/m² vs FPP-NT peak 3478 MW/m² (~4 orders of magnitude smaller) |
 | T12 | `test_cross_machine_with_dipole` | 11 rows = 8 tokamak + 1 divider + 2 dipole |
-| T13 | **`test_synthetic_construction_top_level_boolean` (cycle-7)** | `synthetic_construction: True` discoverable; alias `_synthetic` preserved |
+| T13 | `test_synthetic_construction_top_level_boolean` (cycle-7) | `synthetic_construction: True` discoverable; alias `_synthetic` preserved |
 | T14 | `test_kalpha_internal_consistency` | k_α,3 / k_α,2 = ρ* (Bohm/gyro-Bohm internally consistent to 1e-12) |
 | T15 | `test_kalpha_vs_dipole_benchmark` | FPP-NT/dipole k_α ratio in [0.01, 1.0] (Bohm dimensionally consistent) |
 | T16 | `test_dipole_residual_reactor_a` | Synthetic dipole: 5 PASS / 0 FAIL / 2 N/A (topology-mismatched) |
+| T17 | **`test_dipole_constants_at_module_top` (cycle-8)** | `DIPOLE_TOKAMAK_EQUIVALENT_IP_MA` / `DIPOLE_PSOL_PROXY_FRAC_FUSION` / `DIPOLE_PRAD_FRAC_PHEAT` are at module top; surfaced in dipole-residual notes |
 
 **Run all cycle-6 tests:**
 ```bash

@@ -754,6 +754,17 @@ def h98_to_kalpha_crosscheck(d: dict) -> dict:
 
 # ---------- Place 3: Slendebroek-style regression with synthetic dipole ------
 
+# Sensitivity knobs for the synthetic dipole's tokamak-equivalent checks
+# (reviewer fuse10.docx T1-5). The dipole has no toroidal plasma current, so
+# several realism_score checks that REQUIRE Ip (e.g. beta_N denominator) need
+# a placeholder. These are engineering estimates — change at the top of this
+# block, NOT inside individual functions, so all dipole-residual sensitivity
+# sweeps hit one constant. See commit c7XXXX (cycle-8 addendum) for rationale.
+DIPOLE_TOKAMAK_EQUIVALENT_IP_MA     = 8.0   # used as Ip placeholder in beta_N calc
+DIPOLE_PSOL_PROXY_FRAC_FUSION       = 0.20  # P_SOL ≈ |Prad| + 0.20 * Pfus
+DIPOLE_PRAD_FRAC_PHEAT              = 0.30  # |Prad| / Pheat engineering estimate
+
+
 def build_synthetic_dipole_json(reactor_name: str = "Dipole Reactor A") -> dict:
     """Build a synthetic FUSE-style result JSON for a Brown 2026 dipole design.
 
@@ -814,8 +825,9 @@ def build_synthetic_dipole_json(reactor_name: str = "Dipole Reactor A") -> dict:
         # (so impurity + synchrotron + bremsstrahlung are subdominant to
         # the alpha-retention heating pathway; consistent with Brown's
         # §2.1.2 assumption that alpha heating in the good-curvature region
-        # is balanced by radiation alone).
-        "Prad_tot_MW":      -0.3 * pheat_eff,
+        # is balanced by radiation alone). Uses DIPOLE_PRAD_FRAC_PHEAT constant
+        # at the top of the dipole section (reviewer fuse10.docx T1-5).
+        "Prad_tot_MW":      -DIPOLE_PRAD_FRAC_PHEAT * pheat_eff,
         "H98":              1.05,       # INFERRED — dipole has no H98
         "H98_target":       1.0,        # INFERRED
         "q95_actual":       4.0,
@@ -914,18 +926,20 @@ def dipole_residual_after_realism_score(reactor_name: str = "Dipole Reactor A") 
 
     # Check 4: β_N (NT no-wall <= 2.5, PT <= 3.5)
     bt = syn["B0_T"]; wth = syn["W_th_MJ"]; v = syn["plasma_volume_m3"]
-    # Need I_p_MA for beta_N — use a fictitious tokamak-equivalent
-    # (Bohm-GyroBohm FPP-class) as placeholder
-    ip_eq_MA = 8.0  # placeholder
+    # Need I_p_MA for beta_N — use top-level constant (reviewer fuse10.docx T1-5).
+    # (Bohm-GyroBohm FPP-class) is the placeholder; dipole has no toroidal
+    # current. Change DIPOLE_TOKAMAK_EQUIVALENT_IP_MA at the top of the dipole
+    # section to sensitivity-sweep the beta_N denominator.
     if all(x and x > 0 for x in (bt, v)):
         beta_t = (2 * 4e-7 * math.pi * wth * 1e6) / (3 * bt**2 * v)
-        beta_N = beta_t * syn["a_minor"] * bt / ip_eq_MA
+        beta_N = beta_t * syn["a_minor"] * bt / DIPOLE_TOKAMAK_EQUIVALENT_IP_MA
         results["beta_n_no_wall"] = {
             "beta_N":  round(beta_N, 3),
             "limit_NT": 2.5,
             "limit_PT": 3.5,
             "verdict": "PASS" if beta_N <= 2.5 else "WARN" if beta_N <= 3.5 else "FAIL",
-            "note":    "I_p_MA is a placeholder; dipole has no toroidal current.",
+            "note":    f"I_p_MA={DIPOLE_TOKAMAK_EQUIVALENT_IP_MA} is a top-level placeholder (reviewer T1-5); "
+                       "dipole has no toroidal current.",
         }
 
     # Check 5: H98 >= 0.95 * H98_target
@@ -943,16 +957,18 @@ def dipole_residual_after_realism_score(reactor_name: str = "Dipole Reactor A") 
         }
 
     # Check 6: power balance (|P_SOL_EFL - P_SOL_manual| / Pheat <= 0.20)
-    # Need a "manual P_SOL" estimate. Use Prad_tot + P_alpha (≈ Prad + 0.2*Pfus)
+    # Need a "manual P_SOL" estimate. Use top-level constants (reviewer T1-5):
+    # P_SOL proxy = |Prad| + DIPOLE_PSOL_PROXY_FRAC_FUSION * Pfus
     if pheat and pheat > 0:
-        p_sol_proxy = abs(syn["Prad_tot_MW"]) + 0.2 * syn["Pfus_MW"]
+        p_sol_proxy = abs(syn["Prad_tot_MW"]) + DIPOLE_PSOL_PROXY_FRAC_FUSION * syn["Pfus_MW"]
         # Use it as both EFL and manual proxy (trivially zero imbalance)
         imbalance = abs(p_sol_proxy - p_sol_proxy) / pheat
         results["power_balance"] = {
             "value":   round(imbalance, 3),
             "limit":   0.20,
             "verdict": "PASS" if imbalance <= 0.20 else "FAIL",
-            "note":    "P_SOL proxy = |Prad| + 0.2*Pfus (alpha retention); dipole-specific P_SOL modeling out of scope.",
+            "note":    f"P_SOL proxy = |Prad| + {DIPOLE_PSOL_PROXY_FRAC_FUSION}*Pfus (alpha retention); "
+                       "dipole-specific P_SOL modeling out of scope.",
         }
 
     # Check 7: tau_e trio consistency. Skip for dipole (no FPP-style trio).

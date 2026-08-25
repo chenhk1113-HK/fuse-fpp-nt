@@ -222,13 +222,24 @@ def check_beta_n(d: dict, prof: dict) -> tuple[str, str, Any]:
     cap = prof["beta_n_nt_max"] if _is_neg_tri(delta) else prof["beta_n_pt_max"]
     label = "NT" if _is_neg_tri(delta) else "PT"
     bn = _fmt_beta_n(beta_n)
+    # Cycle-8 addendum (reviewer fuse10.docx T1-4): always append the
+    # proxy-warning suffix so downstream parsers / scripts can detect
+    # thermal-only β_N programmatically. Suffix is informational only;
+    # the pass/fail verdict is unchanged. Look for the substring
+    # "PROXY:" in the message OR `proxy_warnings` field on the
+    # score_one() output.
+    proxy_suffix = (
+        " PROXY: thermal-only β from W_th/V; under-estimates true β_N by "
+        "~30-50% at Q≥5 (fast-ion pressure ignored). Not suitable for "
+        "design-cert; use FUSE.jl full pressure profile for absolute values."
+    )
     if beta_n > cap:
-        return ("FAIL", f"β_N={bn} > {cap:.2f} ({label} no-wall limit)", beta_n)
+        return ("FAIL", f"β_N={bn} > {cap:.2f} ({label} no-wall limit)" + proxy_suffix, beta_n)
     # 90% margin → warn
     if beta_n > 0.90 * cap:
-        return ("WARN", f"β_N={bn} within 10% of {cap:.2f} ({label} limit)", beta_n)
+        return ("WARN", f"β_N={bn} within 10% of {cap:.2f} ({label} limit)" + proxy_suffix, beta_n)
     return ("PASS", f"β_N={bn} ≤ {cap:.2f} ({label} limit; engineering-proxy: "
-                    f"β_t from W_th/V, a from spherical-equivalent)", beta_n)
+                    f"β_t from W_th/V, a from spherical-equivalent)" + proxy_suffix, beta_n)
 
 
 def check_h98_target(d: dict, prof: dict) -> tuple[str, str, Any]:
@@ -316,11 +327,23 @@ CHECKS = [
 # ---------- top-level driver ---------------------------------------------------
 
 def score_one(d: dict, prof: dict) -> dict:
-    """Run all checks on a single result JSON. Returns a dict of verdicts."""
+    """Run all checks on a single result JSON. Returns a dict of verdicts.
+
+    Cycle-8 addendum (reviewer fuse10.docx T1-4): result includes a
+    `proxy_warnings` list — programmatic detection of thermal-only /
+    proxy-backed checks. Currently populated for `beta_n_no_wall` only.
+    Downstream parsers can read `res['proxy_warnings']` to flag design-cert
+    use; downstream readers should NOT treat `proxy_warnings` as fatal.
+    """
     results = []
     fail = warn = ok = 0
+    proxy_warnings = []
     for code, fn, what in CHECKS:
         status, msg, val = fn(d, prof)
+        # Detect proxy/heuristic suffixes (cycle-8 addendum). The substring
+        # is the contract — kept short and stable for downstream parsers.
+        if "PROXY:" in msg:
+            proxy_warnings.append({"check": code, "marker": "PROXY", "value": val})
         results.append({
             "check": code,
             "what": what,
@@ -346,6 +369,7 @@ def score_one(d: dict, prof: dict) -> dict:
         "n_warn": warn,
         "n_fail": fail,
         "checks": results,
+        "proxy_warnings": proxy_warnings,    # cycle-8 addendum
     }
 
 

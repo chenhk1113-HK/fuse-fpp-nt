@@ -189,7 +189,15 @@ def _select_impurity_species(d: dict) -> tuple[str, float]:
     return ("", 0.0)
 
 
-def line_radiation_MW(d: dict) -> tuple[float | None, str]:
+# Cycle-8 addendum (reviewer fuse10.docx T1-3): edge-volume fraction used to
+# trim line radiation at high Te_core. CLI override via
+# `--edge-volume-fraction` arg. Default 0.25 matches the original hard-coded
+# value; sweep studies can run with --edge-volume-fraction 0.10 or 0.50 to
+# probe sensitivity.
+EDGE_VOLUME_FRACTION_DEFAULT = 0.25
+
+
+def line_radiation_MW(d: dict, edge_volume_fraction: float = EDGE_VOLUME_FRACTION_DEFAULT) -> tuple[float | None, str]:
     """Line radiation from the dominant seeded impurity, using the L(T) table.
 
     Caveat: this uses scalar Te0_keV (volume-averaged electron temperature),
@@ -204,6 +212,11 @@ def line_radiation_MW(d: dict) -> tuple[float | None, str]:
     user should treat the result as "core+edge volume-averaged" with the
     understanding that BPM's divertor-side already catches the SOL/divertor
     radiation via ADAS.
+
+    For Te_core > 5 keV (line radiation edge-dominated), the result is
+    trimmed by `edge_volume_fraction` (default 0.25; CLI override via
+    --edge-volume-fraction per cycle-8 addendum). The fraction used is
+    surfaced as a NOTESTS note on the WARN message.
 
     Returns 0 when:
       - no dominant impurity identified
@@ -234,11 +247,15 @@ def line_radiation_MW(d: dict) -> tuple[float | None, str]:
         # says line radiation is now edge-dominated. Mark as low-confidence.
         msg = (f"Te_core={Te:.1f} keV > 5 keV: line radiation should be "
                f"edge-dominated; the scalar estimate below is a rough volume-"
-               f"average using the engine's edge contribution ~25%. Real "
+               f"average using edge_volume_fraction={edge_volume_fraction:.2f} "
+               f"(sensitivity sweep with --edge-volume-fraction N). Real "
                f"line radiation needs a radial profile (not exposed in result JSON).")
-        # Use the bare L × ne × n_imp × V but trimmed by edge-fraction 0.25
+        # Use the bare L × ne × n_imp × V but trimmed by edge-fraction (cycle-8
+    # addendum: this constant is now CLI-overridable via
+    # --edge-volume-fraction N). The default 0.25 is H-mode edge-typical
+    # (10-30% by volume contains ~95% of line radiation).
         n_imp = f_imp * ne
-        P_line_W = 0.25 * L * ne * n_imp * V
+        P_line_W = edge_volume_fraction * L * ne * n_imp * V
         return (P_line_W * 1e-6, msg)
 
     n_imp = f_imp * ne                     # m^-3
@@ -259,11 +276,16 @@ def charge_exchange_MW(d: dict, P_br_MW: float | None) -> tuple[float | None, st
 
 # ---------- top-level driver --------------------------------------------------
 
-def budget_one(d: dict) -> dict:
-    """Run all four channels on a single result JSON."""
+def budget_one(d: dict, edge_volume_fraction: float = EDGE_VOLUME_FRACTION_DEFAULT) -> dict:
+    """Run all four channels on a single result JSON.
+
+    Cycle-8 addendum (reviewer fuse10.docx T1-3): `edge_volume_fraction`
+    is forwarded to `line_radiation_MW` for CLI-driven sensitivity sweeps.
+    Default preserves the original 0.25 behavior.
+    """
     P_br_MW, br_msg = bremsstrahlung_MW(d)
     P_sync_MW, sync_msg = synchrotron_MW(d)
-    P_line_MW, line_msg = line_radiation_MW(d)
+    P_line_MW, line_msg = line_radiation_MW(d, edge_volume_fraction=edge_volume_fraction)
     P_cx_MW, cx_msg = charge_exchange_MW(d, P_br_MW)
 
     # Sum-of-components (all positive magnitudes, since radiation is a loss).
@@ -312,6 +334,12 @@ def budget_one(d: dict) -> dict:
         "unaccounted_fraction": unaccounted,
         "n_channels_valid": sum(1 for v in components.values() if v is not None),
         "warnings": actual_warns,
+        # Cycle-8 addendum (reviewer fuse10.docx T1-3): audit trail of
+        # the edge-volume fraction actually applied during this run.
+        # Surfaces in both the text report header and the CSV column
+        # `edge_volume_fraction_used` so sensitivity sweeps have a
+        # reproducible anchor.
+        "edge_volume_fraction_used": edge_volume_fraction,
         "messages": {
             "bremsstrahlung":   (P_br_MW,  br_msg),
             "synchrotron":      (P_sync_MW, sync_msg),
@@ -366,9 +394,17 @@ def _print_one(path: Path, b: dict, csv_out) -> None:
             "unaccounted_fraction": b["unaccounted_fraction"],
             "n_channels_valid":   b["n_channels_valid"],
             "n_warnings":         len(b["warnings"]),
+            # Cycle-8 addendum (reviewer fuse10.docx T1-3): CSV audit trail
+            # for the edge-volume fraction used in line rad at high Te.
+            "edge_volume_fraction_used": b.get("edge_volume_fraction_used",
+                                                EDGE_VOLUME_FRACTION_DEFAULT),
         })
         return
     print(f"\n=== {path} ===")
+    # Cycle-8 addendum: surface the edge-volume fraction used in the
+    # text-report header so sweep studies have an audit trail.
+    evf = b.get("edge_volume_fraction_used", EDGE_VOLUME_FRACTION_DEFAULT)
+    print(f"    [edge_volume_fraction = {evf:.2f}  (CLI: --edge-volume-fraction)]")
     print(_format_components(b))
 
 
@@ -382,6 +418,16 @@ def main(argv: list[str] | None = None) -> int:
                         help="emit CSV summary (one row per file)")
     parser.add_argument("--why", action="store_true",
                         help="print channel definitions and exit")
+    # Cycle-8 addendum (reviewer fuse10.docx T1-3): CLI override for the
+    # hard-coded edge-volume fraction used in line radiation at high Te_core.
+    # Default 0.25 matches the original behavior. Sensitivity sweeps:
+    #   python scripts/radiation_budget.py --edge-volume-fraction 0.10 outputs/*.json
+    #   python scripts/radiation_budget.py --edge-volume-fraction 0.50 outputs/*.json
+    # The chosen value is logged per-file in the text report and the CSV.
+    parser.add_argument("--edge-volume-fraction", type=float,
+                        default=EDGE_VOLUME_FRACTION_DEFAULT,
+                        help=f"edge volume fraction for line rad at Te_core>5 keV "
+                             f"(default {EDGE_VOLUME_FRACTION_DEFAULT})")
     args = parser.parse_args(argv)
 
     if args.why:
@@ -399,7 +445,9 @@ def main(argv: list[str] | None = None) -> int:
             "file", "prad_tot_reported_MW",
             "bremsstrahlung_MW", "synchrotron_MW", "line_radiation_MW",
             "charge_exchange_MW", "sum_components_MW",
-            "unaccounted_fraction", "n_channels_valid", "n_warnings"])
+            "unaccounted_fraction", "n_channels_valid", "n_warnings",
+            # Cycle-8 addendum (reviewer fuse10.docx T1-3): audit trail column.
+            "edge_volume_fraction_used"])
         csv_out.writeheader()
 
     targets = list(args.paths)
@@ -414,7 +462,7 @@ def main(argv: list[str] | None = None) -> int:
         if err:
             print(f"!! {path}: {err}", file=sys.stderr)
             continue
-        b = budget_one(d)
+        b = budget_one(d, edge_volume_fraction=args.edge_volume_fraction)
         _print_one(path, b, csv_out)
     return 0
 

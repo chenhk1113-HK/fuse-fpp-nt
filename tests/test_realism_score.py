@@ -234,6 +234,56 @@ def test_score_one_composite() -> None:
     _pass("composite REALISM_WARN when only WARNs (no FAILs)")
 
 
+# ---------- cycle-8 addendum test (reviewer fuse10.docx T1-4) ----------
+
+def test_beta_n_proxy_warning_detected() -> None:
+    """Reviewer T1-4: β_N is thermal-only proxy. Per cycle-8 addendum,
+    the result now includes a `proxy_warnings` list (programmatic detection)
+    AND the check message contains a 'PROXY:' substring (informational).
+
+    score_one(d) must:
+      - include `proxy_warnings` field as a list (possibly empty)
+      - when β_N fires, the list contains a dict with check='beta_n_no_wall'
+        and marker='PROXY'
+      - the message contains 'PROXY:' so downstream parsers can grep it
+    """
+    print("\n[beta_N proxy warning — reviewer T1-4]")
+    prof = rs.PROFILES["default"]
+    d = _baseline()  # thermal-only beta_N fires
+
+    # Schema check: proxy_warnings field exists, is a list
+    res = rs.score_one(d, prof)
+    assert "proxy_warnings" in res, "score_one must include proxy_warnings field"
+    assert isinstance(res["proxy_warnings"], list), (
+        f"proxy_warnings must be a list, got {type(res['proxy_warnings'])}"
+    )
+
+    # beta_n_no_wall fires → proxy_warning entry present
+    beta_proxy_entries = [
+        w for w in res["proxy_warnings"]
+        if w["check"] == "beta_n_no_wall"
+    ]
+    assert len(beta_proxy_entries) >= 1, (
+        f"beta_n_no_wall should produce a proxy_warnings entry, got {res['proxy_warnings']}"
+    )
+    assert beta_proxy_entries[0]["marker"] == "PROXY"
+
+    # Check the message body contains the substring (informational fallback)
+    for c in res["checks"]:
+        if c["check"] == "beta_n_no_wall":
+            assert "PROXY:" in c["message"], (
+                f"β_N message must contain PROXY: substring, got: {c['message']!r}"
+            )
+            break
+    else:
+        raise AssertionError("beta_n_no_wall check missing from results")
+
+    _pass(
+        f"proxy_warnings schema verified: {len(res['proxy_warnings'])} entry(ies), "
+        f"β_N marker='PROXY', informational 'PROXY:' substring in message."
+    )
+
+
 def test_real_result_json_is_readable() -> None:
     """Sanity: an actual result JSON from outputs/ parses without error.
     Skipped if outputs/ doesn't exist (e.g. fresh checkout)."""
@@ -267,6 +317,7 @@ def main() -> int:
     test_tau_e_trio()
     test_strictness_levels()
     test_score_one_composite()
+    test_beta_n_proxy_warning_detected()
     test_real_result_json_is_readable()
     print("\n=== ALL PASS ===")
     return 0
