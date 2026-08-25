@@ -62,6 +62,11 @@ def _baseline() -> dict:
         "Pheat_MW": 102.0,
         "Prad_tot_MW": -24.0,
         "Pfus_MW": 249.0,
+        # τ_e trio (cycle-6 cross-pollination needs these; values match
+        # the documented v6d.6k_nanfix2 baseline at commit cd11cc6).
+        "tau_e_efl_s":                    1.426,
+        "tau_e_imas_h98_s":               1.360,
+        "tau_e_manual_wth_over_ploss_s":  1.201,
     }
 
 
@@ -238,6 +243,181 @@ def test_real_fpp_baseline_regression() -> None:
     )
 
 
+# ---------- dipole cross-machine tests (v6d.7-realism cycle-5 add) -----------
+
+def test_dipole_q_sci_consistency() -> None:
+    """Sanity-check Q_sci = P_fus/P_aux against the paper's published claim.
+
+    Reactor A (Brown 2026 Table 5): P_fus=667 MW, P_aux=44.5 MW, Q_sci=15.
+    Derived 667/44.5 ≈ 14.99 (consistent with published Q_sci = 15 within
+    rounding of the abstract P_fus quote). If this fails, the paper-table
+    data drifted or the dipole design-point table regressed.
+    """
+    print("\n[dipole Q_sci consistency]")
+    tbl = df.dipole_check_q_sci_consistency()
+    a = next(r for r in tbl if "Reactor A" in r["name"])
+    # Derived Q is rounded to 2dp in dipole_check_q_sci_consistency; verify it
+    # equals the rounded value of the true ratio within 1e-9.
+    expected_rounded = round(667.0 / 44.5, 2)
+    assert a["Q_sci_derived"] == expected_rounded, (
+        f"Reactor A derived Q should be {expected_rounded}, got {a['Q_sci_derived']}"
+    )
+    assert a["Q_sci_published"] == 15.0
+    # Allow 1% deviation (rounding in P_fus quote from abstract)
+    assert abs(a["Q_relative_delta"]) < 0.01, (
+        f"Reactor A |Q relative delta| > 1%, got {a['Q_relative_delta']}"
+    )
+    # Reactor B has no P_fus published, derived should be None
+    b = next(r for r in tbl if "Reactor B" in r["name"])
+    assert b["Q_sci_derived"] is None
+    assert b["Q_sci_published"] is None
+    _pass(
+        f"Reactor A: P_fus/P_aux={a['Q_sci_derived']:.2f} vs Q_sci={a['Q_sci_published']} "
+        f"(Δ_rel={a['Q_relative_delta']*100:+.2f}%). Reactor B: no published numbers."
+    )
+
+
+def test_dipole_wall_loading() -> None:
+    """Compare dipole uniform wall loading to FPP-NT peak divertor loading.
+
+    Reactor A average wall loading = 667/4020 ≈ 0.166 MW/m².
+    FPP-NT (v1.4.0 winner, slcoupled) peak q_parallel_omp ≈ 3478 MW/m².
+    Ratio should be ~5e-5 — about 4 orders of magnitude smaller. This
+    is the paper's central engineering claim. If the ratio drifts out
+    of [1e-6, 1e-3], either paper regressed or the FPP-NT anchor drifted.
+    """
+    print("\n[dipole wall loading comparison]")
+    tbl = df.dipole_wall_loading_table()
+    a = next(r for r in tbl if "Reactor A" in r["name"])
+    expected = round(667.0 / 4020.0, 4)
+    assert a["avg_wall_load_MWm2"] == expected, f"Reactor A avg load should be {expected}, got {a['avg_wall_load_MWm2']}"
+    # Sanity bounds: must be 3-5 orders of magnitude below FPP-NT peak.
+    assert a["fppnt_peak_MWm2"] == 3478.0, "FPP-NT anchor drift"
+    assert 1e-6 <= a["dipole_over_fppnt"] <= 1e-3, (
+        f"dipole/FPP-NT ratio out of expected band [1e-6, 1e-3]: "
+        f"got {a['dipole_over_fppnt']}"
+    )
+    _pass(
+        f"Reactor A: avg wall load = {a['avg_wall_load_MWm2']:.4f} MW/m², "
+        f"FPP-NT peak = {a['fppnt_peak_MWm2']:.0f} MW/m², "
+        f"ratio = {a['dipole_over_fppnt']:.2e} (~4 orders of magnitude smaller)"
+    )
+
+
+def test_cross_machine_with_dipole() -> None:
+    """Combined cross-machine table should have 11 rows: 8 tokamaks + 1 divider + 2 dipole."""
+    print("\n[cross_machine_with_dipole]")
+    tbl = df.cross_machine_with_dipole()
+    assert len(tbl) == 11, f"expected 11 rows (8 tokamak + 1 divider + 2 dipole), got {len(tbl)}"
+    # Divider row identifiable
+    assert any(r["machine"] == "--- dipole (non-tokamak) ---" for r in tbl), "missing divider row"
+    # Real dipole reactor rows (NOT the divider) have shape=DIPOLE AND a machine
+    # name with "Reactor" in it. The divider is shape=DIPOLE but is a marker row.
+    real_dipole_rows = [r for r in tbl if r["shape"] == "DIPOLE" and "Reactor" in r["machine"]]
+    assert len(real_dipole_rows) == 2, f"expected 2 real dipole rows, got {len(real_dipole_rows)}"
+    for r in real_dipole_rows:
+        assert r["B0_T"] is None
+        assert r["I_p_MA"] is None
+        assert r["kappa"] is None
+        assert r["delta"] is None
+        # R0_m semantically holds core magnet radius for dipole reactor rows
+        assert r["R0_m"] is not None
+    _pass(f"11 rows = 8 tokamak + 1 divider + 2 dipole; dipole rows schema-clean (None for tokamak-NA fields)")
+
+
+# ---------- cycle-6 cross-pollination tests ---------------------------------
+
+def test_kalpha_internal_consistency() -> None:
+    """k_alpha,3 / k_alpha,2 should equal ρ* (internal consistency of Bohm assumption).
+
+    For FPP-baseline (B0=4.7 T, T_i0=17.8 keV, a=1.582 m): ρ* ≈ 0.0041.
+    The ratio is invariant: tau_e * Ω_i * ρ*^alpha, so taking Bohm/gyro-Bohm
+    ratio cancels τ_e and Ω_i, leaving ρ*. If the ratio drifts from ρ*, the
+    Bohm assumption is internally inconsistent for this operating point.
+    """
+    print("\n[k_alpha internal consistency — Bohm vs gyro-Bohm]")
+    d = _baseline()
+    d["bnd_diag"] = {"a_minor": 1.582}
+    r = df.kalpha_both_regimes(d)
+    rho_star = r["rho_star"]
+    assert rho_star is not None
+    assert 0.003 < rho_star < 0.006, f"FPP rho* should be ~ 0.004, got {rho_star}"
+    k2 = r["k_alpha_bohm"]
+    k3 = r["k_alpha_gyrobohm"]
+    ratio = r["ratio_gyro_over_bohm"]
+    assert k2 is not None and k3 is not None
+    # Internal consistency: ratio = rho* exactly (ratio equals tau_e*Ω_i*ρ*³ / tau_e*Ω_i*ρ*² = ρ*)
+    assert abs(ratio - rho_star) < 1e-12, (
+        f"k_alpha,3 / k_alpha,2 should equal rho* (invariant under Bohm). "
+        f"got ratio={ratio}, rho*={rho_star}"
+    )
+    _pass(
+        f"FPP-baseline internal consistency: ρ*={rho_star:.4e}, "
+        f"k_alpha,2={k2:.2e}, k_alpha,3={k3:.2e}, ratio={ratio:.4e} == ρ* (within 1e-12)"
+    )
+
+
+def test_kalpha_vs_dipole_benchmark() -> None:
+    """FPP-NT k_alpha,2 should be within ~1 order of magnitude of dipole demo.
+
+    Both reactors use the same Bohm assumption. The structural-validation-
+    limitation caveat applies to both sides, but the relative comparison
+    is meaningful. With FPP ρ* ~ 0.004 and dipole demo ρ* ~ 0.03, the
+    ratio FPP/dipole should land in [0.01, 1.0] for the Bohm assumption
+    to be "dimensionally consistent across topologies".
+    """
+    print("\n[k_alpha vs dipole cross-check]")
+    d = _baseline()
+    d["bnd_diag"] = {"a_minor": 1.582}
+    r = df.h98_to_kalpha_crosscheck(d)
+    fpp_k = r["fpp_k_alpha_bohm"]["k_alpha"]
+    assert fpp_k is not None
+    assert 0.003 < r["fpp_k_alpha_bohm"]["rho_star"] < 0.006
+    # All 3 dipole benchmarks should give FPP/dipole ratio in [0.01, 1.0]
+    for bm in r["dipole_benchmarks"]:
+        ratio = bm["ratio_fpp_over_dipole"]
+        log_ratio = bm["log10_ratio"]
+        assert ratio is not None
+        assert 0.01 <= ratio <= 1.0, (
+            f"FPP/dipole ratio {ratio} (log10={log_ratio}) out of [0.01, 1.0]; "
+            "the Bohm assumption would NOT be dimensionally consistent"
+        )
+        # log10 ratio should be in [-2, 0]
+        assert -2 <= log_ratio <= 0, f"log10 ratio {log_ratio} out of [-2, 0]"
+    _pass(
+        f"FPP-NT k_alpha,2={fpp_k:.2e}; ratios to dipole benchmarks: "
+        + " ".join(f"{bm['ratio_fpp_over_dipole']}" for bm in r["dipole_benchmarks"])
+        + " (all in [0.01, 1.0] — Bohm assumption dimensionally consistent)"
+    )
+
+
+def test_dipole_residual_reactor_a() -> None:
+    """Synthetic Brown 2026 Reactor A should pass ≥ 4 of 5 applicable checks.
+
+    The 2 topology-mismatched checks (n_e_greenwald and tau_e_trio) return N/A.
+    The 5 applicable checks should give mostly PASS for an "engineered"
+    dipole reactor (we inferred Prad_tot to be in the engineering-acceptable
+    band). If FAIL count > 1 or PASS count < 4, the inference drifted.
+    """
+    print("\n[dipole residual — Reactor A]")
+    r = df.dipole_residual_after_realism_score("Dipole Reactor A")
+    assert "error" not in r, f"got error: {r}"
+    vs = r["verdict_summary"]
+    # Synthetic dipole: 5 applicable checks, expected 4-5 PASS / 0 FAIL / 2 N/A
+    assert vs["PASS"] >= 4, f"expected ≥ 4 PASS, got {vs['PASS']}"
+    assert vs["FAIL"] == 0, f"expected 0 FAIL (after Prad inference), got {vs['FAIL']}"
+    assert vs["N/A"] == 2, f"expected exactly 2 N/A (topology-mismatched), got {vs['N/A']}"
+    # Sanity: N/A checks are exactly n_e_greenwald + tau_e_trio
+    na_checks = [k for k, v in r["realism_score_results"].items() if v.get("verdict") == "N/A"]
+    assert "n_e_greenwald" in na_checks
+    assert "tau_e_trio" in na_checks
+    _pass(
+        f"Dipole Reactor A: PASS={vs['PASS']}, FAIL={vs['FAIL']}, "
+        f"WARN={vs['WARN']}, N/A={vs['N/A']}; N/A checks = {na_checks} "
+        "(topology-mismatched, as expected)"
+    )
+
+
 # ---------- main --------------------------------------------------------------
 
 def main() -> int:
@@ -251,6 +431,12 @@ def main() -> int:
     test_cross_machine_table_invariants()
     test_diagnostic_one_composition()
     test_real_fpp_baseline_regression()
+    test_dipole_q_sci_consistency()
+    test_dipole_wall_loading()
+    test_cross_machine_with_dipole()
+    test_kalpha_internal_consistency()
+    test_kalpha_vs_dipole_benchmark()
+    test_dipole_residual_reactor_a()
     print("\n=== ALL PASS ===")
     return 0
 

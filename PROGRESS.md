@@ -1,8 +1,10 @@
 # Project Progress — fuse-sandbox-nt
 
-**Last updated:** 2026-06-19, SGT mid-morning (Step 8: v6d.6k-nanfix2 — W_th NaN fix verified)
-**Current branch:** `wip/v6d.6f-unitsfix`
-**Working engine version:** v6d.6k-nanfix2 (v6d.6j + Patch B plasma volume + Patch A NaN-corrected W_th integration)
+**Last updated:** 2026-08-25 SGT (post-session-expiry sync — see "Where we are now" section below)
+**Current branch:** `wip/v6d.7-realism` (was `wip/v6d.6f-unitsfix` until realism cycles 1-3 split off)
+**Working engine version:** v6d.6o-clirefactor (engine-side frozen; v6d.6k-nanfix2 energy-number fix is the last engine patch that matters)
+
+> ⚠ **This file was stale between 2026-06-19 and 2026-08-25.** The pre-existing body below is from the 2026-06-19 freeze at the end of v6d.6k-nanfix2 / Step 8. **Read "Where we are now" first** for the sync — it covers v1.3.0 through v6d.7-realism state. The body below remains as historical context.
 
 ---
 
@@ -35,7 +37,52 @@ Fix the FPP/FUSE Lengyel model "over-detached" false-positive for seeded cases. 
 
 ---
 
-## Phase 3 detail (current focus)
+## Where we are now (post-2026-06-19 sync — last verified 2026-08-25)
+
+**Engine-side status (v6d.6 series):** Shipped through `v6d.6o-clirefactor` (no engine change since cycle-0 of the realism iteration). Energy numbers self-consistent at v6d.6k-nanfix2 (`W_th = 122.70 MJ`, `plasma_volume = 345.15 m³`, `tau_e_manual = 1.20s` within 12% of EFL/IMAS H98). 4/4 + 4/4 test suites GREEN.
+
+**Sweep landscape (all `wip/v6d.6f-unitsfix`):**
+
+| Sweep | Tag | Date | Headline |
+|---|---|---|---|
+| v1.3.0 Q-threshold (B=5.5T, slcoupled) | `v6d.6v-bundle` | 2026-06-19 | **Q=5.36 is structural max at B=5.5T**; 9/9 bit-identical at all Paux (FPP source-clamp at P_aux_absorbed = 51.93 MW) |
+| v1.4.0 Design Matrix (Ip × B) | `v1.4.0` | 2026-06-26 | **Q crosses 10 in 3/9 cells at Ip=12 MA**; (Ip=12, B=5.5T) → Q=11.71, Pfus=608 MW |
+| v1.5.0-h98 NT-only δ sweep | `v1.5.0-h98` | 2026-06-26 | **REFUTES** "deeper NT → better H98"; δ=-0.10 is local max (H98=0.891, Q=11.71); δ=-0.40 → H98=0.662; δ=-0.50 → FluxMatcher runaway (excluded per Rule 23) |
+| v1.5.0-c2 κ sweep | `v1.5.0-c2` | 2026-06-26 | **H98 peaks at κ=2.05** (H98=0.920, Q=13.05); engineering-best FPP-NT design point |
+| v1.5.0-qcap Ip extension | `v1.5.0-qcap` | 2026-06-26 | **Q=16.44 at Ip=15 MA**; Q rises monotonically, H98 drops linearly (~0.07-0.08/MA); power-law Q ≈ 0.0414·Ip^2.18 |
+
+**Realism iteration (`wip/v6d.7-realism`, off `8af7930` v1.5.0-c2):**
+
+| Cycle | Commit | Date | Added |
+|---|---|---|---|
+| 1 | `1900e93` | 2026-07-09 | `scripts/realism_score.py` (7 published FPP/tokamak/NT checks) + `tests/test_realism_score.py` (22/22) |
+| 2 | `6623905` | 2026-07-09 | `scripts/radiation_budget.py` (4-channel Prad breakdown) + `tests/test_radiation_budget.py` (19/19) |
+| 3 | `f353a0d` / `d7c38b3` | 2026-07-09 | `scripts/diagnostic_factors.py` (NT-H98 + bootstrap + cross-machine) + `tests/test_diagnostic_factors.py` (9/9) + `REALISM.md` |
+| 4 (refactor) | `a91a13e` | 2026-07-09 | `scripts/_common.py` (DRY: `_f`, `_is_neg_tri`, `_read_json`, `_expand_targets`, `greenwald_density_1e20`); 50/50 tests stayed GREEN; behavior byte-identical |
+
+**Status:** Iteration STOPPED per REALISM.md "no diminishing returns" gate. Next-cycle backlog is the 8 items in `REALISM.md` §"Known limitations" — items #1 (β_N via `bnd_diag.a_minor`), #2 (profile-aware line rad), #5 (synthetic ITER/SPARC/ARC test cases) are realistic next-cycle scope; #3, #4, #6, #7 are "open a new branch" scope.
+
+**Engine decisions locked since this PROGRESS.md was frozen:**
+- v6d.6 is the engine-side ceiling. Realism iteration is engine-side frozen.
+- The `v6d7-core-transport-spike` skill (SOL-coupling / CoreTransport=SimpleTRANSP) is **not** dead — it's the *candidate next step* under documented trigger conditions (paper claim, Q≥20 sweep cell, experimental comparison, Ne puffing optimization, long-horizon "viable reactor" goal). See skill §"Decision criterion".
+- Stangeby path was DROPPED 2026-06-18 per user instruction — only Lengyel + slcoupled used in sweep work after v1.0.0.
+- GitHub push remains gated on user authorization (per user 2026-06-18 "no upstream" precedent).
+
+**Upstream still pending (filed but not pushed, per user no-upstream decision):**
+1. FPP `core_profiles.profiles_1d[].grid.volume` is `V_enclosed(ρ)` (cumulative), not `dV` per cell — root cause of v6d.6j W_th inflation. Engine applies workaround; upstream fix belongs in IMAS or FUSE. `PRs/Issue_FPP_core_profiles_H98_data.md`.
+2. PT divertor numbers use Option B diagnostic fallback (true PT gated on FPP PT outline fix, abandoned 2026-06-18).
+3. Stangeby seeded-divertor validation gated on BoundaryPlasmaModels PR (abandoned 2026-06-18) — moot now since Stangeby is dropped.
+4. BPM slcoupled heat-flux field gap (`q_perp_peak_MWm2` is null). `PRs/Issue_BPM_slcoupled_heat_flux_fields.md`. 6/9 cells in v1.4.0 populated, 3/9 still null.
+5. `cz_total = NaN` — fixed in v6d.6l (now `null`); other pre-existing bare-NaN fields (`H98_target`, `Pec_launched_MW`, etc.) still unfixed.
+
+**See also:**
+- `CHANGELOG.md` — full per-version changelog (v1.0.0 → v6d.6o + the v1.5.0-* HEAD entries)
+- `REALISM.md` — cycle 1–3 detail + KNOWN limitations backlog (the actual pickup-from-here doc)
+- `outputs/v1.5.0-3d-r2/` — most recent sub-sweep bundle container (TRACK_A_SCENARIO_B_V2_CORRECTED.md has the FluxMatcher-converged v11 result: **Pfus = 834 MW @ Q = 16.07, H98 = 1.14**, converged in 19 calls)
+
+---
+
+## Phase 3 detail (historical, 2026-06-19 perspective — preserved as audit trail)
 
 ### Step 1: Runner cleanup ✅
 - Stripped 4 obsolete scripts (PT/Stangeby/wip broken stub)
@@ -199,16 +246,18 @@ The engine was using `sum(vol) = 11514 m³` as the plasma volume (27× too large
 
 ---
 
-## Outstanding work
+## Outstanding work (2026-06-19 view — superseded by "Where we are now" above)
 
-| # | Item | Effort | Priority |
-|---|---|---|---|
-| 1 | Update PROGRESS.md + Telegram-deliver Step 6 results | in progress | High |
-| 2 | Re-run 3-case suite with `--bulk-impurity Ar` for parametric impurity study | ~17 min wall | Med |
-| 3 | Re-run 3-case with `--paux 60 80 100 120` Paux scan for H98=1.25 recovery | ~70 min wall | Med |
-| 4 | Fix `cz_total=NaN` (separate from Step 6 — `bop_fusion_power` source path) | ~30 min | Low |
-| 5 | Retune `H98_status` heuristic to recognise `OK_APPROX + H98 finite` as OK | ~15 min | Low |
-| 6 | GitHub push (when user authorizes) | ~5 min | Low (user-gated) |
+This table reflects what was outstanding at the v6d.6k-nanfix2 freeze. Items 1, 4, 5 are now historical (done or absorbed); items 2, 3 are subsumed by the v1.4.0 / v1.5.0 sweeps; item 6 is unchanged (user-gated).
+
+| # | Item | Status as of 2026-08-25 |
+|---|---|---|
+| 1 | Update PROGRESS.md + Telegram-deliver Step 6 results | ✅ Done in this session (this sync) |
+| 2 | Re-run 3-case suite with `--bulk-impurity Ar` | ⏭ Superseded by v1.4.0 design matrix + v1.5.0-κ / qcap / h98 sweeps |
+| 3 | `--paux 60 80 100 120` Paux scan for H98=1.25 | ✅ Done as v1.3.0 Q-threshold sweep; finding: source-clamp at 51.93 MW, bit-identical across all Paux |
+| 4 | Fix `cz_total=NaN` | ✅ Fixed in `v6d.6l-cztotal-guard` (5-line guard, `cz_total → null`) |
+| 5 | Retune `H98_status` heuristic | ✅ Done in v6d.6j review-response |
+| 6 | GitHub push | ⏸ Still user-gated; 5 PRs filed locally (FPP core_profiles, FPP PT outline, BPM Stangeby, BPM slcoupled, plus reviewer P2 specs) |
 
 ---
 
