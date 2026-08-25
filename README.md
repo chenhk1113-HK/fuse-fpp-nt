@@ -22,6 +22,10 @@ That doc has:
 - Mnemosyne recall cheatsheet for cross-session memory
 - Explicit "what this README does NOT promise" section (structural-validation caveat)
 
+**👉 New visitors — please read these two documents first:**
+- **[`ABSTRACT.md`](ABSTRACT.md)** — key findings summary (Q crosses 10 in four ways, NT-depth REFUTED, Bohm/gyro-Bohm consistency, dipole 5/7 cross-machine regression, dipole/FPP wall-loading ratio).
+- **[`DISCLAIMER.md`](DISCLAIMER.md)** — AI-assisted provenance. **This entire repo was generated out of personal curiosity by an operator with no formal training in plasma physics, using Hermes Agent with MiniMax M3 as the primary coder and other AI systems as reviewers. Everything in this repo should be independently verified before being cited or relied upon.**
+
 The remainder of THIS file is the **historical June-15 session log** kept for archaeology. The Tier-1 / Tier-2 sweep runners referenced below are from the original 2026-06-15 NT-sweep work, not the realism iteration.
 
 ---
